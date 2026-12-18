@@ -216,13 +216,14 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
 .starpick{display:flex;gap:6px;margin:8px 0}
 .starpick button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:var(--text);font-size:14px;cursor:pointer}
 .starpick button.onx{background:var(--soft);border-color:var(--acc);color:var(--acc)}
-.tops{margin:12px 14px 0;padding:13px 15px;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
-.tops .tt{font-size:10.5px;font-weight:800;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+.tops{margin:10px 14px 0;padding:15px 16px;border-radius:20px;background:linear-gradient(125deg,rgba(168,85,247,.30),rgba(217,70,239,.20),rgba(34,211,238,.16));border:1.5px solid var(--acc);box-shadow:0 0 26px var(--glow);animation:obpulse 2.2s ease-in-out infinite}
+@keyframes obpulse{0%,100%{box-shadow:0 0 16px var(--glow)}50%{box-shadow:0 0 40px var(--glow)}}
+.tops .tt{font-size:11px;font-weight:900;letter-spacing:1.2px;color:var(--acc2);text-transform:uppercase;margin-bottom:2px;text-shadow:0 0 12px var(--glow)}
 .topo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line)}
 .topo:first-of-type{border-top:none}
 .topo .nm{flex:1;min-width:0;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .topo .nm small{display:block;color:var(--muted);font-size:10.5px;font-weight:600}
-.topo .st{font-weight:800;font-size:12px;white-space:nowrap}
+.topo .st{font-weight:900;font-size:13px;white-space:nowrap;text-shadow:0 0 14px currentColor}
 .cbtn{margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,60,90,.4);background:transparent;color:#ff7d95;font-size:11.5px;font-weight:700;cursor:pointer}
 .topo .cbtn{margin-top:0}
 .cbtn[disabled]{opacity:.4;cursor:default;border-color:var(--line);color:var(--muted)}
@@ -280,11 +281,12 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
 </header>
 
 <section class="view on" id="v-cat">
+  <div id="top-orders"></div>
   <div class="hero">
     <div class="kick">Libirny Shop · 2026</div>
     <h2 id="hero-title">Новые позиции<br><span>уже здесь</span></h2>
     <p>Выбирай вкус. Крути рулетку — за каждую жижу 2 прокрутки 🎰</p>
-    <div class="htags"><div class="htag">🤝 Две точки · Челябинск</div><div class="htag">🎰 Рулетка</div><div class="htag">🎟 Скидки до 10%</div></div>
+    <div class="htags"><div class="htag">🤝 Российская × Чопа</div><div class="htag">🎰 Рулетка</div><div class="htag">🎟 Скидки до 10%</div></div>
     <div class="stats">
       <div class="stat"><b id="st-cnt">0</b><span>товаров</span></div>
       <div class="stat"><b id="st-cats">0</b><span>категорий</span></div>
@@ -292,7 +294,6 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
     </div>
   </div>
   <div id="banner-wrap"></div>
-  <div id="top-orders"></div>
   <div class="warn" id="warn">⚠️ Открой магазин через кнопку бота, иначе заказ не отправится.</div>
   <div id="hit-wrap"></div>
   <div id="streets-wrap"></div>
@@ -305,7 +306,6 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
   </div>
   <div class="chips" id="chips"></div>
   <div class="srow" id="frow"></div>
-  <div class="srow" id="frow2"></div>
   <div class="grid" id="list"></div>
 </section>
 
@@ -453,8 +453,7 @@ let coupon=load('coupon',null);
 
 let orderType='delivery', deliveryCost=null, deliveryKm=null, deliveryShop=null, pickupShop=null;
 const SHOPS=[
- {name:'Российская',addr:'Российская, 24, Челябинск',lat:null,lon:null,min:10,max:100},
- {name:'Чоппа',addr:'Чоппа, 3, Челябинск',lat:null,lon:null,min:10,max:100}
+ {name:'Российская × Чопа',addr:'Российская, 24, Челябинск',lat:null,lon:null,min:10,max:100}
 ];
 
 /* ============ АДМИН-ПАНЕЛЬ ============ */
@@ -909,9 +908,10 @@ function doSpin(){
 
 function renderStreets(){
   const w=document.getElementById('streets-wrap');
-  w.innerHTML='<div class="rv-t">📍 Точки</div><div class="streets">'+SHOPS.map(s=>{
-    const n=ITEMS.filter(i=>itemStreets(i).includes(s.name)).length;
-    return '<div class="scard '+(curStreet===s.name?'on':'')+'" onclick="pickStreet(\''+s.name+'\')">'+
+  if(!STREETS.length){ w.innerHTML=''; return; }
+  w.innerHTML='<div class="rv-t">📍 Точка</div><div class="streets">'+STREETS.map(s=>{
+    const n=ITEMS.filter(i=>itemStreets(i).includes(s.name)||s.name.indexOf(i.street||'')===0).length;
+    return '<div class="scard '+(curStreet===s.name?'on':'')+'" onclick="pickStreet(\''+s.name.replace(/'/g,"\\'")+'\')">'+
       '<span class="ic">🤝</span><b>'+s.name+'</b><small>'+n+' товаров</small></div>';
   }).join('')+'</div>';
 }
@@ -928,7 +928,9 @@ function renderHit(){
     (hit.img?'<img src="'+hit.img+'" alt="">':'<div class="hit-no">🔥</div>')+'</div>';
 }
 function renderChips(){
-  document.getElementById('chips').innerHTML='';
+  const cats=['Все',...new Set(ITEMS.filter(i=>!curStreet||itemStreets(i).includes(curStreet)).map(i=>i.cat).filter(Boolean))];
+  document.getElementById('chips').innerHTML=cats.map(c=>
+    '<div class="chip '+(c===curCat?'on':'')+'" onclick="setCat(\''+c.replace(/'/g,"\\'")+'\')">'+c+'</div>').join('');
 }
 function setCat(c){ curCat=c; haptic(); renderChips(); renderList(); }
 function streetHit(i,name){
@@ -942,34 +944,19 @@ function renderFilterRow(){
   const el=document.getElementById('frow');
   if(!el) return;
   const opts=[
+    ['all','🎯 Все',()=>!curStreet&&!curAvail],
+    ['Чоппа','📍 Чоппа',()=>curStreet==='Чоппа'],
+    ['Российская','📍 Российская',()=>curStreet==='Российская'],
     ['now','🟢 Сейчас есть',()=>curAvail==='now'],
     ['pre','⏳ Доставка 4–5 дней',()=>curAvail==='pre']
   ];
   el.innerHTML=opts.map(o=>'<div class="sort '+(o[2]()?'on':'')+'" onclick="pickFilter(\''+o[0]+'\')">'+o[1]+'</div>').join('');
-  const el2=document.getElementById('frow2');
-  if(!el2) return;
-  let row2='';
-  if(curAvail==='now'){
-    row2=['Чоппа','Российская'].map(n=>
-      '<div class="sort '+(curStreet===n?'on':'')+'" onclick="pickSub(\''+n+'\')">📍 '+n+'</div>').join('');
-  } else if(curAvail==='pre'){
-    row2=[...new Set(ITEMS.filter(i=>isPre(i)).map(i=>i.cat).filter(Boolean))].map(c=>
-      '<div class="sort '+(curCat===c?'on':'')+'" onclick="pickCat(\''+String(c).replace(/'/g,"\\'")+'\')">'+c+'</div>').join('');
-  }
-  el2.innerHTML=row2;
 }
 function pickFilter(f){
-  if(curAvail===f){ curAvail=''; }
-  else { curAvail=f; curStreet=null; curCat='Все'; }
+  if(f==='all'){ curStreet=null; curAvail=''; }
+  else if(f==='Чоппа'||f==='Российская'){ curStreet=(curStreet===f)?null:f; }
+  else { curAvail=(curAvail===f)?'':f; }
   haptic(); renderFilterRow(); renderList(); window.scrollTo({top:0,behavior:'smooth'});
-}
-function pickSub(n){
-  curStreet=(curStreet===n)?null:n; haptic();
-  renderFilterRow(); renderList(); window.scrollTo({top:0,behavior:'smooth'});
-}
-function pickCat(c){
-  curCat=(curCat===c)?'Все':c; haptic();
-  renderFilterRow(); renderList(); window.scrollTo({top:0,behavior:'smooth'});
 }
 let searchTimer=null;
 function onSearch(){
@@ -983,15 +970,7 @@ function onSearch(){
 }
 function filtered(){
   const q=(document.getElementById('q').value||'').toLowerCase().trim();
-  let list=ITEMS.filter(i=>{
-    if(curAvail&&isPre(i)!==(curAvail==='pre')) return false;
-    if(curAvail==='now'&&curStreet&&!itemStreets(i).includes(curStreet)) return false;
-    if(curAvail==='pre'&&curCat!=='Все'&&i.cat!==curCat) return false;
-    if(!curAvail&&curStreet&&!streetHit(i,curStreet)) return false;
-    if(!curAvail&&curCat!=='Все'&&i.cat!==curCat) return false;
-    if(q&&!String(i.name).toLowerCase().includes(q)) return false;
-    return true;
-  });
+  let list=ITEMS.filter(i=>(!curStreet||streetHit(i,curStreet))&&(curCat==='Все'||i.cat===curCat)&&(!curAvail||isPre(i)===(curAvail==='pre'))&&(!q||String(i.name).toLowerCase().includes(q)));
   if(curSort==='asc') list=list.slice().sort((a,b)=>a.price-b.price);
   if(curSort==='desc') list=list.slice().sort((a,b)=>b.price-a.price);
   if(curSort==='az') list=list.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ru'));
@@ -1210,9 +1189,8 @@ function streetsInCart(){
   return [...set];
 }
 function shopForStreet(st){
-  if(!st) return null;
-  const s=String(st).toLowerCase();
-  return SHOPS.find(x=>s.indexOf(x.name.toLowerCase())>=0||x.name.toLowerCase().indexOf(s)>=0)||null;
+  const s=SHOPS.find(x=>String(st||'').toLowerCase().indexOf(x.name.toLowerCase())===0||x.name.toLowerCase().indexOf(String(st||'').toLowerCase())>=0);
+  return s||SHOPS[0]||null;
 }
 function calcDelivery(shop,km){
   if(!shop) return null;
@@ -1220,25 +1198,19 @@ function calcDelivery(shop,km){
   const t=Math.max(0,Math.min(1,km/6));
   return Math.round(shop.min+(shop.max-shop.min)*t);
 }
-function pickupOK(name){
-  const es=cartEntries();
-  if(!es.length) return true;
-  return es.every(e=>{
-    const i=ITEMS.find(x=>x.code===e.code);
-    if(!i) return true;
-    if(isPre(i)) return true;
-    return itemStreets(i).includes(name);
-  });
+function pickupShopsAvailable(){
+  return SHOPS.slice();
 }
 function pickupBlock(){
-  if(!pickupShop||!pickupOK(pickupShop)) pickupShop=(SHOPS.find(s=>pickupOK(s.name))||SHOPS[0]||{}).name||null;
+  const avail=pickupShopsAvailable();
+  if(avail.length&&!avail.some(a=>a.name===pickupShop)) pickupShop=avail[0].name;
   return '<div class="rv-t">🏠 Точка самовывоза</div><div class="streets" style="padding:0 0 8px">'+
     SHOPS.map(s=>{
-      const ok=pickupOK(s.name);
+      const ok=avail.some(a=>a.name===s.name);
       return '<div class="scard '+(pickupShop===s.name?'on':'')+' '+(ok?'':'off')+'" onclick="'+
         (ok?"pickupShop='"+s.name+"';haptic();renderCart()":'')+'">'+
         '<span class="ic">'+(ok?'🏠':'🚫')+'</span><b>'+s.name+'</b>'+
-        '<small>'+(ok?'самовывоз — бесплатно':'нет на этой точке')+'</small></div>';
+        '<small>'+(ok?'самовывоз — бесплатно':'точка недоступна')+'</small></div>';
     }).join('')+'</div>';
 }
 let devTimer=null;
@@ -1432,6 +1404,8 @@ window.addEventListener('message',function(e){
     if(d&&d.type==='order_saved') showDone(d.total||0,d.spins||0);
   }catch(err){}
 });
+
+setInterval(()=>{ if(document.getElementById('v-cat').classList.contains('on')) loadStatuses(); },25000);
 
 track('visit','открытие сайта');
 loadProducts().catch(()=>{});
