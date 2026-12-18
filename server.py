@@ -17,11 +17,11 @@ from aiogram.types import (ReplyKeyboardMarkup, KeyboardButton,
 # --- Настройки из переменных окружения (задаются в панели хостинга) ---
 TOKEN = os.getenv("BOT_TOKEN", "")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
-GITHUB_REPO = "fgfhg55/-Libirny-Shop-"
-PAGES_BASE = "https://fgfhg55.github.io/-Libirny-Shop-"
+GITHUB_REPO = "licnos/Cloud-shop-V-Aura-Shop"
+PAGES_BASE = "https://licnos.github.io/Cloud-shop-V-Aura-Shop"
 WEB_APP_URL = PAGES_BASE + "/"
 
-OWNER_IDS = [7104234275,6771466053]
+OWNER_IDS = [7104234275, 6771466053]
 ADMINS_DEFAULT = OWNER_IDS + [6771466053]
 
 PRODUCTS_FILE = "products.json"
@@ -29,6 +29,10 @@ STREETS_FILE = "streets.json"
 ORDERS_FILE = "orders.json"
 ADMINS_FILE = "admins.json"
 PROMO_FILE = "promocodes.json"
+REVIEWS_FILE = "reviews.json"
+
+STATUSES = ["новый", "в сборке", "в пути", "выполнен"]
+STATUS_ICONS = {"новый": "🆕", "в сборке": "🧰", "в пути": "🚚", "выполнен": "✅", "отменён": "🚫"}
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
@@ -70,6 +74,7 @@ streets = norm_streets(load_json(STREETS_FILE, [
 orders = load_json(ORDERS_FILE, [])
 admins = load_json(ADMINS_FILE, ADMINS_DEFAULT)
 promo = load_json(PROMO_FILE, {})
+reviews = load_json(REVIEWS_FILE, {})
 
 
 def is_admin(uid):
@@ -125,6 +130,11 @@ async def push_orders():
         json.dumps(orders, ensure_ascii=False, indent=1).encode("utf-8"))
 
 
+async def push_reviews():
+    return await gh_upload("reviews.json",
+        json.dumps(reviews, ensure_ascii=False, indent=1).encode("utf-8"))
+
+
 async def download_photo(file_id):
     f = await bot.get_file(file_id)
     url = f"https://api.telegram.org/file/bot{TOKEN}/{f.file_path}"
@@ -150,6 +160,17 @@ class Restock(StatesGroup):
     qty = State()
 
 
+class Support(StatesGroup):
+    wait = State()
+
+
+class AdminReply(StatesGroup):
+    wait = State()
+
+
+support_targets = {}
+
+
 @dp.message(Command("start"))
 async def start_cmd(m: types.Message):
     rows = [
@@ -160,12 +181,14 @@ async def start_cmd(m: types.Message):
         rows.append([KeyboardButton(text="⚙️ Управление"), KeyboardButton(text="ℹ️ Инфо")])
     else:
         rows.append([KeyboardButton(text="ℹ️ Инфо")])
+    rows.append([KeyboardButton(text="💬 Поддержка")])
     await m.answer(
         "✨ Добро пожаловать в Libirny Shop! ✨\n\n"
         "🛒 Магазин — витрина с товарами\n"
         "📦 Каталог — что есть в наличии\n"
         "🎟 Мои промокоды — твои скидки\n"
-        "ℹ️ Инфо — доставка и контакты",
+        "ℹ️ Инфо — доставка и контакты\n"
+        "💬 Поддержка — задай вопрос менеджеру",
         reply_markup=ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True))
 
 
@@ -187,6 +210,69 @@ async def addadmin_cmd(m: types.Message):
     admins.append(uid)
     save_json(ADMINS_FILE, admins)
     await m.answer(f"✅ ID {uid} теперь админ.")
+
+
+# --- Поддержка ---
+async def open_support(m: types.Message, state: FSMContext):
+    await state.set_state(Support.wait)
+    await m.answer("💬 Напиши свой вопрос одним сообщением — передам менеджерам, ответ придёт сюда же.")
+
+
+@dp.message(Command("support"))
+async def support_cmd(m: types.Message, state: FSMContext):
+    if is_admin(m.from_user.id):
+        return await m.answer("Ты админ — клиенты пишут тебе, а не наоборот 🙂")
+    await open_support(m, state)
+
+
+@dp.message(F.text == "💬 Поддержка")
+async def support_btn(m: types.Message, state: FSMContext):
+    if is_admin(m.from_user.id):
+        return await m.answer("Ты админ — клиенты пишут тебе, а не наоборот 🙂")
+    await open_support(m, state)
+
+
+@dp.message(Support.wait)
+async def support_question(m: types.Message, state: FSMContext):
+    uid = m.from_user.id
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Ответить", callback_data=f"suprep:{uid}")]])
+    sent = 0
+    for aid in admins:
+        try:
+            await bot.send_message(aid,
+                f"💬 Вопрос от {m.from_user.full_name} (ID: {uid}):\n\n{m.text}",
+                reply_markup=kb)
+            sent += 1
+        except Exception:
+            pass
+    await state.clear()
+    if sent:
+        await m.answer("✅ Вопрос отправлен менеджерам — ответ придёт сюда же.")
+    else:
+        await m.answer("❌ Не смог передать вопрос — попробуй позже.")
+
+
+@dp.callback_query(F.data.startswith("suprep:"))
+async def support_reply_cb(c: types.CallbackQuery, state: FSMContext):
+    uid = int(c.data.split(":", 1)[1])
+    support_targets[c.from_user.id] = uid
+    await state.set_state(AdminReply.wait)
+    await c.message.answer(f"✏️ Пиши ответ для клиента ID {uid} одним сообщением:")
+    await c.answer()
+
+
+@dp.message(AdminReply.wait)
+async def support_reply_send(m: types.Message, state: FSMContext):
+    uid = support_targets.pop(m.from_user.id, None)
+    await state.clear()
+    if not uid:
+        return await m.answer("Не нашёл, кому отвечать — нажми «Ответить» под вопросом ещё раз.")
+    try:
+        await bot.send_message(uid, f"💬 Поддержка Libirny Shop:\n\n{m.text}")
+        await m.answer("✅ Ответ отправлен клиенту.")
+    except Exception:
+        await m.answer("❌ Не смог отправить — клиент не писал боту первым.")
 
 
 @dp.message(F.text == "📦 Каталог")
@@ -228,7 +314,8 @@ async def info_btn(m: types.Message):
                    else f"{s['min']}–{s['max']} ₽ (по расстоянию)") for s in streets)
     await m.answer("ℹ️ Libirny Shop\n\n🚚 Доставка:\n" + (st or "пока не задана") +
                    "\n🏠 Самовывоз с точки наличия — бесплатно\n"
-                   "💧 Жижки и 💨 подики — каталог 18+\n❓ Вопросы — просто напиши сюда!")
+                   "💧 Жижки и 💨 подики — каталог 18+\n"
+                   "💬 Вопросы — кнопка «Поддержка» или /support!")
 
 
 # --- Заказ с сайта ---
@@ -240,6 +327,54 @@ async def web_order(m: types.Message):
         return await m.answer("📦 Пришла кривая заявка — напиши менеджеру вручную.")
 
     uid = m.from_user.id
+
+    # --- Отзыв с сайта ---
+    if o.get("type") == "review":
+        code = str(o.get("code") or "").strip()
+        try:
+            stars = int(o.get("stars", 0))
+        except (TypeError, ValueError):
+            stars = 0
+        text = str(o.get("text") or "").strip()[:500]
+        author = (str(o.get("author") or "").strip() or "Аноним")[:80]
+        if not code or not (1 <= stars <= 5):
+            return await m.answer("⚠️ Отзыв не сохранился — нужны звёзды от 1 до 5 и товар.")
+        reviews.setdefault(code, [])
+        reviews[code].append({"stars": stars,
+                              "text": text,
+                              "author": author,
+                              "ts": time.strftime("%Y-%m-%d %H:%M")})
+        save_json(REVIEWS_FILE, reviews)
+        await push_reviews()
+        for aid in admins:
+            try:
+                await bot.send_message(aid,
+                    f"💬 Новый отзыв ⭐{stars} на «{o.get('name') or code}» от {author}:\n{text or '—'}")
+            except Exception:
+                pass
+        return await m.answer("✅ Отзыв сохранён — спасибо! 💛")
+
+    # --- Отмена заказа с сайта ---
+    if o.get("type") == "cancel":
+        oid = str(o.get("oid") or o.get("id") or "")
+        ordr = next((x for x in orders
+                     if str(x.get("oid")) == oid and x.get("user_id") in (None, uid)), None)
+        if not ordr:
+            return await m.answer("📦 Заказ не найден 🤔")
+        st = ordr.get("status", "новый")
+        if st in ("в пути", "выполнен", "отменён"):
+            return await m.answer(f"❌ Заказ №{oid} уже «{st}» — отменить нельзя.")
+        ordr["status"] = "отменён"
+        save_json(ORDERS_FILE, orders)
+        await push_orders()
+        for aid in admins:
+            try:
+                await bot.send_message(aid, f"🚫 Клиент {m.from_user.full_name} (ID: {uid}) отменил заказ №{oid}")
+            except Exception:
+                pass
+        return await m.answer(f"✅ Заказ №{oid} отменён. Можно оформить новый!")
+
+    oid = str(int(time.time() * 1000))
     code = (o.get("promo") or "").strip().upper()
     used_promo = None
     promo_ok = False
@@ -260,17 +395,18 @@ async def web_order(m: types.Message):
         lines.append(f"• {i['name']} × {i['qty']} — {i['price']} ₽{fl}")
 
     if str(o.get("order", "")).startswith("самовывоз"):
-        head = f"📦 Новый заказ!\n\n🏠 {o.get('order')}\n\n" + "\n".join(lines)
+        head = f"📦 Новый заказ №{oid}!\n\n🏠 {o.get('order')}\n\n" + "\n".join(lines)
         dev_line = "🏠 Самовывоз: бесплатно"
     else:
         km = o.get("km")
         km_s = f" ({km} км)" if km is not None else ""
-        head = (f"📦 Новый заказ!\n\n🚚 Доставка{km_s}\n📍 Точка отгрузки: {o.get('shop') or '—'}\n"
+        head = (f"📦 Новый заказ №{oid}!\n\n🚚 Доставка{km_s}\n📍 Точка отгрузки: {o.get('shop') or '—'}\n"
                 f"🏠 Адрес: {o.get('address', '—')}\n\n" + "\n".join(lines))
         dev_line = f"🚚 Доставка: {o.get('delivery', 0)} ₽"
 
     text = (head + f"\n\n💵 Товары: {o.get('total', 0)} ₽\n{dev_line}\n"
             f"💰 Итого: {o.get('total', 0) + o.get('delivery', 0)} ₽\n"
+            f"🆕 Статус: новый\n"
             f"👤 {o.get('name', '—')}\n📞 {o.get('phone', '—')}")
     if used_promo:
         text += f"\n\n{used_promo}"
@@ -285,6 +421,8 @@ async def web_order(m: types.Message):
             pass
 
     orders.append({"ts": time.strftime("%Y-%m-%d %H:%M"),
+                   "oid": oid,
+                   "status": "новый",
                    "type": o.get("order", "доставка"),
                    "address": o.get("address", ""),
                    "total": o.get("total", 0),
@@ -300,7 +438,7 @@ async def web_order(m: types.Message):
         save_json(PROMO_FILE, promo)
         await push_promo()
 
-    reply = "✅ Заказ принят! Менеджер скоро свяжется с тобой."
+    reply = f"✅ Заказ №{oid} принят! Менеджер скоро свяжется с тобой.\n🆕 Статус: новый (следить — в «📜 Мои заказы» на сайте)."
     if used_promo:
         reply += "\n" + used_promo
     await m.answer(reply)
@@ -314,12 +452,77 @@ async def admin_menu(m: types.Message):
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="➕ Добавить товар", callback_data="add")],
         [InlineKeyboardButton(text="💊 Пополнить вкус", callback_data="restock")],
+        [InlineKeyboardButton(text="🚚 Статусы заказов", callback_data="ords")],
         [InlineKeyboardButton(text="📍 Добавить улицу", callback_data="addst")],
         [InlineKeyboardButton(text="🗑 Удалить товар", callback_data="dellist")],
         [InlineKeyboardButton(text="📦 Список товаров", callback_data="prolist")],
         [InlineKeyboardButton(text="📊 Статистика", callback_data="stats")],
     ])
     await m.answer("Панель управления:", reply_markup=kb)
+
+
+# --- Статусы заказов ---
+@dp.callback_query(F.data == "ords")
+async def ords_list(c: types.CallbackQuery):
+    await c.answer()
+    if not orders:
+        return await c.message.answer("Заказов пока нет.")
+    kb = InlineKeyboardMarkup(inline_keyboard=[])
+    for i in range(len(orders) - 1, max(-1, len(orders) - 11), -1):
+        o = orders[i]
+        oid = o.get("oid", "#" + str(i + 1))
+        label = f"{STATUS_ICONS.get(o.get('status', 'новый'), '🆕')} {oid} · {o.get('status', 'новый')} · {o.get('total', 0)} ₽"
+        kb.inline_keyboard.append([InlineKeyboardButton(text=label, callback_data=f"ordst:{i}")])
+    await c.message.answer("🚚 Последние заказы — выбери, чтобы сменить статус:", reply_markup=kb)
+
+
+@dp.callback_query(F.data.startswith("ordst:"))
+async def ords_pick(c: types.CallbackQuery):
+    i = int(c.data.split(":", 1)[1])
+    if not (0 <= i < len(orders)):
+        return await c.answer("Заказ не найден", show_alert=True)
+    o = orders[i]
+    oid = o.get("oid", "#" + str(i + 1))
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=f"{STATUS_ICONS[s]} {s}", callback_data=f"ordset:{i}:{n}")]
+        for n, s in enumerate(STATUSES)])
+    await c.message.answer(
+        f"📦 Заказ {oid}\n🆕 Сейчас: {o.get('status', 'новый')}\n"
+        f"👤 {o.get('name', '—')} (ID: {o.get('user_id', '—')})\n💰 {o.get('total', 0)} ₽\n\nВыбери статус:",
+        reply_markup=kb)
+    await c.answer()
+
+
+@dp.callback_query(F.data.startswith("ordset:"))
+async def ords_set(c: types.CallbackQuery):
+    _, i, n = c.data.split(":")
+    i, n = int(i), int(n)
+    if not (0 <= i < len(orders)):
+        return await c.answer("Заказ не найден", show_alert=True)
+    o = orders[i]
+    oid = o.get("oid", "#" + str(i + 1))
+    new = STATUSES[n]
+    old = o.get("status", "новый")
+    if old != new:
+        o["status"] = new
+        if new == "выполнен":
+            o["done_ts"] = time.strftime("%Y-%m-%d %H:%M")
+        save_json(ORDERS_FILE, orders)
+        ok = await push_orders()
+        uid = o.get("user_id")
+        if uid:
+            try:
+                await bot.send_message(uid,
+                    f"📦 Заказ {oid}: статус обновлён → {STATUS_ICONS[new]} {new}")
+            except Exception:
+                pass
+        await c.message.edit_text(
+            f"✅ Заказ {oid}: {old} → {STATUS_ICONS[new]} {new}" +
+            ("\n(уведомление клиенту отправлено)" if uid else "") +
+            ("" if ok else "\n⚠️ Ошибка GitHub — статус сохранён локально"))
+    else:
+        await c.message.edit_text(f"ℹ️ Заказ {oid} уже в статусе {new}")
+    await c.answer()
 
 
 @dp.callback_query(F.data == "add")
@@ -368,7 +571,9 @@ async def add_price(m: types.Message, state: FSMContext):
     await state.update_data(price=price)
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="💧 Жижки", callback_data="setcat:💧 Жижки"),
-         InlineKeyboardButton(text="💨 Подики", callback_data="setcat:💨 Подики")]])
+         InlineKeyboardButton(text="💨 Подики", callback_data="setcat:💨 Подики")],
+        [InlineKeyboardButton(text="🧰 Расходники", callback_data="setcat:🧰 Расходники"),
+         InlineKeyboardButton(text="🍬 Шайбы", callback_data="setcat:🍬 Шайбы")]])
     await m.answer("Категория:", reply_markup=kb)
 
 
@@ -377,7 +582,8 @@ async def add_flavors(c: types.CallbackQuery, state: FSMContext):
     await state.update_data(cat=c.data.split(":", 1)[1])
     await state.set_state(AddProduct.flavors)
     await c.message.answer("🎯 Вкусы через запятую (например: Манго, Лёд)\n"
-                           "или напиши «-», если товар без вкусов.")
+                           "или напиши «предзаказ» — вкус станет «Предзаказ 4–5 дней»,\n"
+                           "или «-», если товар без вкусов.")
     await c.answer()
 
 
@@ -387,13 +593,16 @@ async def add_flavors_input(m: types.Message, state: FSMContext):
         await state.update_data(flavors=[])
         await state.set_state(AddProduct.stock)
         return await m.answer("🔢 Сколько штук в наличии? Одно число (например 5):")
-    fl = []
-    for part in m.text.replace(";", ",").split(","):
-        p = part.strip()
-        if p and p not in fl:
-            fl.append(p)
+    parts = [p.strip() for p in m.text.replace(";", ",").split(",") if p.strip()]
+    if any(p.lower() == "предзаказ" for p in parts):
+        fl = ["Предзаказ 4–5 дней"]
+    else:
+        fl = []
+        for p in parts:
+            if p not in fl:
+                fl.append(p)
     if not fl:
-        return await m.answer("Не понял. Вкусы через запятую или «-» без вкусов.")
+        return await m.answer("Не понял. Вкусы через запятую, «предзаказ» или «-» без вкусов.")
     await state.update_data(flavors=fl)
     await state.set_state(AddProduct.stock)
     await m.answer("🔢 Сколько каждого вкуса на этой точке?\n"
@@ -608,6 +817,11 @@ def build_stats():
     rev = sum(o.get("total", 0) for o in orders)
     dev = sum(o.get("delivery", 0) for o in orders)
     pick = sum(1 for o in orders if str(o.get("type", "")).startswith("самовывоз"))
+    by_status = {}
+    for o in orders:
+        s = o.get("status", "новый")
+        by_status[s] = by_status.get(s, 0) + 1
+    st_line = " · ".join(f"{STATUS_ICONS.get(s, '')}{s}: {n}" for s, n in by_status.items())
     by_prod, by_flavor = {}, {}
     for o in orders:
         for it in o.get("items", []):
@@ -622,9 +836,69 @@ def build_stats():
                                                       key=lambda kv: -kv[1]["qty"])[:5]))
     fl = "\n".join(f"• {k} — {v} шт"
                    for k, v in sorted(by_flavor.items(), key=lambda kv: -kv[1])[:7])
-    return (f"📊 Статистика\nЗаказов: {len(orders)}\n🚚 Доставка: {len(orders) - pick} · "
-            f"🏠 Самовывоз: {pick}\nВыручка: {rev} ₽ + доставка {dev} ₽\n\n"
+    return (f"📊 Статистика\nЗаказов: {len(orders)}\n{st_line or '—'}\n"
+            f"🚚 Доставка: {len(orders) - pick} · 🏠 Самовывоз: {pick}\nВыручка: {rev} ₽ + доставка {dev} ₽\n\n"
             f"🔥 Топ товаров:\n{top or '—'}\n\n🎯 Популярные вкусы:\n{fl or '—'}")
+
+
+# --- Отзывы ---
+async def review_ask(uid, o):
+    oid = o.get("oid", "?")
+    names = ", ".join(i.get("name", "") for i in o.get("items", [])[:3]) or "твой заказ"
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="⭐" * n, callback_data=f"rate:{oid}:{n}")]
+        for n in range(1, 6)])
+    try:
+        await bot.send_message(uid,
+            f"💬 Заказ №{oid} ({names}) уже у тебя!\nПонравился товар? Оцени от 1 до 5:",
+            reply_markup=kb)
+    except Exception:
+        pass
+
+
+@dp.callback_query(F.data.startswith("rate:"))
+async def rate_cb(c: types.CallbackQuery):
+    _, oid, n = c.data.split(":")
+    n = int(n)
+    o = next((x for x in orders if str(x.get("oid")) == oid), None)
+    if not o:
+        return await c.answer("Заказ не найден", show_alert=True)
+    reviews[oid] = {"user_id": o.get("user_id"), "rating": n,
+                    "items": o.get("items", []), "ts": time.strftime("%Y-%m-%d %H:%M")}
+    o["review"] = n
+    save_json(REVIEWS_FILE, reviews)
+    await push_reviews()
+    save_json(ORDERS_FILE, orders)
+    await push_orders()
+    try:
+        await c.message.edit_text(f"💛 Спасибо! Оценка ⭐{n} сохранена — увидим её на сайте.")
+    except Exception:
+        pass
+    await c.answer()
+
+
+async def review_tick():
+    while True:
+        try:
+            now = time.time()
+            for o in list(orders):
+                if o.get("status") != "выполнен" or o.get("review_sent"):
+                    continue
+                ts = o.get("done_ts")
+                if not ts:
+                    continue
+                try:
+                    t0 = time.mktime(time.strptime(ts, "%Y-%m-%d %H:%M"))
+                except Exception:
+                    continue
+                if now - t0 >= 24 * 3600:
+                    o["review_sent"] = True
+                    save_json(ORDERS_FILE, orders)
+                    await push_orders()
+                    await review_ask(int(o.get("user_id")), o)
+        except Exception as e:
+            logging.error(f"review tick: {e}")
+        await asyncio.sleep(1800)
 
 
 async def main():
@@ -638,6 +912,7 @@ async def main():
         sys.exit(1)
     while True:
         session = aiohttp.ClientSession()
+        asyncio.create_task(review_tick())
         try:
             await dp.start_polling(bot)
         except Exception as e:
