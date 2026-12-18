@@ -3,7 +3,7 @@
   "code": "p1797324652846",
   "name": "Линейка D.L.T.A ENERGY 150 mg",
   "price": 350,
-  "cat": "💧 Жижки",
+  "cat": "🍬 Шайбы",
   "street": "Российская",
   "streets": [
    "Российская"
@@ -118,13 +118,14 @@
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797324652846.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797324652846.jpg",
+  "avail": "now"
  },
  {
   "code": "p1797324796436",
   "name": "D.L.T.A DOPAMINE 200 mg",
   "price": 400,
-  "cat": "💧 Жижки",
+  "cat": "🍬 Шайбы",
   "street": "Российская",
   "streets": [
    "Российская"
@@ -155,13 +156,14 @@
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797324796436.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797324796436.jpg",
+  "avail": "now"
  },
  {
   "code": "p1797328271012",
   "name": "D.L.T.A COLOR 150 mg",
   "price": 350,
-  "cat": "💧 Жижки",
+  "cat": "🍬 Шайбы",
   "street": "Российская",
   "streets": [
    "Российская"
@@ -216,13 +218,14 @@
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797328271012.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797328271012.jpg",
+  "avail": "now"
  },
  {
   "code": "p1797328467897",
-  "name": "D.L.T.A REDBULL EDITION 150 mg (Бронировать 5 дней)",
+  "name": "D.L.T.A REDBULL EDITION 150 mg",
   "price": 350,
-  "cat": "💧 Жижки",
+  "cat": "🍬 Шайбы",
   "street": "Российская",
   "streets": [
    "Российская"
@@ -283,13 +286,14 @@
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797328467897.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797328467897.jpg",
+  "avail": "now"
  },
  {
   "code": "p1797328521607",
   "name": "D.L.T.A REDBULL EDITION 150 mg",
   "price": 350,
-  "cat": "💧 Жижки",
+  "cat": "🍬 Шайбы",
   "street": "Российская",
   "streets": [
    "Российская"
@@ -350,7 +354,8 @@
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797328521607.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797328521607.jpg",
+  "avail": "now"
  },
  {
   "code": "p1797343833304",
@@ -361,15 +366,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 5
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797343833304.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797343833304.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797344286134",
@@ -381,7 +380,8 @@
    "Российская"
   ],
   "flavors": [],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797344286134.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797344286134.jpg",
+  "avail": "now"
  },
  {
   "code": "p1797344442669",
@@ -392,15 +392,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 10
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797344442669.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797344442669.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797345361749",
@@ -411,15 +405,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 5
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797345361749.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797345361749.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797345439742",
@@ -430,15 +418,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 5
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797345439742.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797345439742.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797345623179",
@@ -451,13 +433,14 @@
   ],
   "flavors": [
    {
-    "name": "Green Mint — Предзаказ (4–5 дней, оплата при встрече)",
+    "name": "Green Mint",
     "stock": {
      "Российская": 100
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797345623179.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797345623179.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797345726749",
@@ -470,13 +453,14 @@
   ],
   "flavors": [
    {
-    "name": "Мята — Предзаказ (4–5 дней, оплата при встрече)",
+    "name": "Мята",
     "stock": {
      "Российская": 1
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797345726749.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797345726749.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346083375",
@@ -487,15 +471,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346083375.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346083375.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346169076",
@@ -506,15 +484,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346169076.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346169076.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346247564",
@@ -525,15 +497,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346247564.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346247564.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346300431",
@@ -544,15 +510,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346300431.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346300431.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346351519",
@@ -563,15 +523,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346351519.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346351519.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346399375",
@@ -582,15 +536,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346399375.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346399375.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346447515",
@@ -601,15 +549,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346447515.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346447515.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346547592",
@@ -620,15 +562,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346547592.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346547592.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346607982",
@@ -639,15 +575,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346607982.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346607982.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346675477",
@@ -658,15 +588,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346675477.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346675477.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346717698",
@@ -677,15 +601,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346717698.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346717698.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346760437",
@@ -696,15 +614,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346760437.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346760437.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346800516",
@@ -715,15 +627,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346800516.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346800516.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346860963",
@@ -734,15 +640,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346860963.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346860963.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346913823",
@@ -753,15 +653,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346913823.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346913823.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797346957472",
@@ -772,19 +666,13 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 100
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346957472.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797346957472.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797347288359",
-  "name": "Aegis Boost 3 — Предзаказ (4–5 дней, оплата при встрече)",
+  "name": "Aegis Boost 3",
   "price": 2800,
   "cat": "💨 Подики",
   "street": "Российская",
@@ -841,7 +729,8 @@
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797347288359.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797347288359.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797347417083",
@@ -854,53 +743,54 @@
   ],
   "flavors": [
    {
-    "name": "(черный)",
+    "name": "черный",
     "stock": {
      "Российская": 4
     }
    },
    {
-    "name": "(синий)",
+    "name": "синий",
     "stock": {
      "Российская": 4
     }
    },
    {
-    "name": "(голубой)",
+    "name": "голубой",
     "stock": {
      "Российская": 4
     }
    },
    {
-    "name": "(золотой)",
+    "name": "золотой",
     "stock": {
      "Российская": 4
     }
    },
    {
-    "name": "(серо-голубой)",
+    "name": "серо-голубой",
     "stock": {
      "Российская": 4
     }
    },
    {
-    "name": "(серый)",
+    "name": "серый",
     "stock": {
      "Российская": 4
     }
    },
    {
-    "name": "(светло-зеленый)",
+    "name": "светло-зеленый",
     "stock": {
      "Российская": 4
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797347417083.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797347417083.jpg",
+  "avail": "now"
  },
  {
   "code": "p1797347786516",
-  "name": "ANNIMA LOVE — Предзаказ (4–5 дней, оплата при встрече)",
+  "name": "ANNIMA LOVE",
   "price": 500,
   "cat": "💧 Жижки",
   "street": "Российская",
@@ -993,11 +883,12 @@
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797347786516.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797347786516.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797347870086",
-  "name": "ANIMMA NICLAB HARD (60 mg) — Предзаказ (4–5 дней, оплата при встрече)",
+  "name": "ANIMMA NICLAB HARD (60 mg)",
   "price": 400,
   "cat": "💧 Жижки",
   "street": "Российская",
@@ -1186,11 +1077,12 @@
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797347870086.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797347870086.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797347949255",
-  "name": "ANNIMA LOVE KILLER (80 mg) — Предзаказ (4–5 дней, оплата при встрече)",
+  "name": "ANNIMA LOVE KILLER (80 mg)",
   "price": 400,
   "cat": "💧 Жижки",
   "street": "Российская",
@@ -1319,11 +1211,12 @@
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797347949255.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797347949255.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797348034606",
-  "name": "CATSWILL HARD (50 mg) — Предзаказ (4–5 дней, оплата при встрече)",
+  "name": "CATSWILL HARD (50 mg)",
   "price": 450,
   "cat": "💧 Жижки",
   "street": "Российская",
@@ -1488,7 +1381,8 @@
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797348034606.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797348034606.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797576724624",
@@ -1499,15 +1393,9 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 5
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797576724624.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797576724624.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797576848364",
@@ -1518,19 +1406,13 @@
   "streets": [
    "Российская"
   ],
-  "flavors": [
-   {
-    "name": "Предзаказ (4–5 дней, оплата при встрече)",
-    "stock": {
-     "Российская": 5
-    }
-   }
-  ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797576848364.jpg"
+  "flavors": [],
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797576848364.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797579782364",
-  "name": "HYPPE 50000 (5%) — Предзаказ (4–5 дней, оплата при встрече)",
+  "name": "HYPPE 50000 (5%)",
   "price": 599,
   "cat": "💨 Подики",
   "street": "Российская",
@@ -1623,11 +1505,12 @@
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797579782364.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797579782364.jpg",
+  "avail": "pre"
  },
  {
   "code": "p1797580024852",
-  "name": "GEEK PULSE 60000 — Предзаказ (4–5 дней, оплата при встрече)",
+  "name": "GEEK PULSE 60000",
   "price": 850,
   "cat": "💨 Подики",
   "street": "Российская",
@@ -1666,6 +1549,7 @@
     }
    }
   ],
-  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797580024852.jpg"
+  "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797580024852.jpg",
+  "avail": "pre"
  }
 ]
