@@ -1,0 +1,4 @@
+[
+  {"name": "Российская", "min_delivery": 0, "max_delivery": 0},
+  {"name": "Чоппа", "min_delivery": 10, "max_delivery": 100}
+]
