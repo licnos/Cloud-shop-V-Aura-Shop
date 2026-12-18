@@ -1313,8 +1313,8 @@ window.addEventListener('message',function(e){
 /* --- добавка: плакат «Сейчас в моде» (banner.json) + бейджи наличия --- */
 let availFilter='all';
 function isPre(i){
-  const n=String(i.name||'');
-  return n.indexOf('Предзаказ')>=0||n.indexOf('Бронировать')>=0||n.indexOf('4–5 дней')>=0;
+  /* наличие управляется полем avail в products.json: "now" — в наличии, "pre" — доставка 4–5 дней */
+  return String(i.avail||'pre')!=='now';
 }
 function setAvail(a){ availFilter=a; haptic(); renderChips(); renderList(); }
 let BANNER=null;
