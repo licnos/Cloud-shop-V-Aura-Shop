@@ -216,14 +216,13 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
 .starpick{display:flex;gap:6px;margin:8px 0}
 .starpick button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:var(--text);font-size:14px;cursor:pointer}
 .starpick button.onx{background:var(--soft);border-color:var(--acc);color:var(--acc)}
-.tops{margin:10px 14px 0;padding:15px 16px;border-radius:20px;background:linear-gradient(125deg,rgba(168,85,247,.30),rgba(217,70,239,.20),rgba(34,211,238,.16));border:1.5px solid var(--acc);box-shadow:0 0 26px var(--glow);animation:obpulse 2.2s ease-in-out infinite}
-@keyframes obpulse{0%,100%{box-shadow:0 0 16px var(--glow)}50%{box-shadow:0 0 40px var(--glow)}}
-.tops .tt{font-size:11px;font-weight:900;letter-spacing:1.2px;color:var(--acc2);text-transform:uppercase;margin-bottom:2px;text-shadow:0 0 12px var(--glow)}
+.tops{margin:12px 14px 0;padding:13px 15px;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
+.tops .tt{font-size:10.5px;font-weight:800;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
 .topo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line)}
 .topo:first-of-type{border-top:none}
 .topo .nm{flex:1;min-width:0;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .topo .nm small{display:block;color:var(--muted);font-size:10.5px;font-weight:600}
-.topo .st{font-weight:900;font-size:13px;white-space:nowrap;text-shadow:0 0 14px currentColor}
+.topo .st{font-weight:800;font-size:12px;white-space:nowrap}
 .cbtn{margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,60,90,.4);background:transparent;color:#ff7d95;font-size:11.5px;font-weight:700;cursor:pointer}
 .topo .cbtn{margin-top:0}
 .cbtn[disabled]{opacity:.4;cursor:default;border-color:var(--line);color:var(--muted)}
@@ -281,7 +280,6 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
 </header>
 
 <section class="view on" id="v-cat">
-  <div id="top-orders"></div>
   <div class="hero">
     <div class="kick">Libirny Shop · 2026</div>
     <h2 id="hero-title">Новые позиции<br><span>уже здесь</span></h2>
@@ -294,6 +292,7 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
     </div>
   </div>
   <div id="banner-wrap"></div>
+  <div id="top-orders"></div>
   <div class="warn" id="warn">⚠️ Открой магазин через кнопку бота, иначе заказ не отправится.</div>
   <div id="hit-wrap"></div>
   <div id="streets-wrap"></div>
@@ -327,6 +326,8 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
 </section>
 
 <section class="view" id="v-cart"><div class="wrap" id="cart-body"></div></section>
+
+<section class="view" id="v-ord"><div class="wrap" id="orders-page"></div></section>
 
 <section class="view" id="v-admin"><div class="wrap" id="admin-body"></div></section>
 
@@ -381,6 +382,7 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
   <div class="on" id="n-cat" onclick="go('cat')"><span class="ic">🏠</span>Каталог</div>
   <div id="n-rl" onclick="go('rl')"><span class="ic">🎰</span>Рулетка</div>
   <div id="n-cart" onclick="go('cart')"><span class="ic">🛒</span>Корзина<span class="npill" id="nav-badge" style="display:none">0</span></div>
+  <div id="n-ord" onclick="go('ord')"><span class="ic">📦</span>Заказы</div>
   <div id="n-info" onclick="go('info')"><span class="ic">ℹ️</span>Инфо</div>
 </nav>
 
@@ -691,7 +693,10 @@ async function loadStatuses(){
 }
 let STATUSES={};
 function renderOrders(){
-  const box=document.getElementById('orders-box');
+  renderOrdersInto(document.getElementById('orders-box'));
+  renderOrdersInto(document.getElementById('orders-page'));
+}
+function renderOrdersInto(box){
   if(!box) return;
   let html='';
   if(SRV_ORDERS.length){
@@ -1378,17 +1383,18 @@ function confetti(){
   }
 }
 function go(p){
-  ['cat','rl','cart','info','done','admin'].forEach(id=>{
+  ['cat','rl','cart','ord','info','done','admin'].forEach(id=>{
     const v=document.getElementById('v-'+id);
     if(v) v.classList.toggle('on',id===p);
   });
-  ['cat','rl','cart','info'].forEach(id=>{
+  ['cat','rl','cart','ord','info'].forEach(id=>{
     const n=document.getElementById('n-'+id);
     if(n) n.classList.toggle('on',id===p);
   });
   window.scrollTo(0,0);
   if(p==='cart') renderCart();
   if(p==='info') loadStatuses();
+  if(p==='ord') loadStatuses();
   if(p==='admin'&&adminAuthed) renderAdmin();
 }
 let toastTimer;
@@ -1404,8 +1410,6 @@ window.addEventListener('message',function(e){
     if(d&&d.type==='order_saved') showDone(d.total||0,d.spins||0);
   }catch(err){}
 });
-
-setInterval(()=>{ if(document.getElementById('v-cat').classList.contains('on')) loadStatuses(); },25000);
 
 track('visit','открытие сайта');
 loadProducts().catch(()=>{});
