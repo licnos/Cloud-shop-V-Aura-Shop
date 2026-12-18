@@ -1,0 +1,29 @@
+[
+  {
+    "id": 1,
+    "name": "Жидкость Tuzik 60ml",
+    "category": "Жижи",
+    "price": 350,
+    "description": "Вкусы уточняй у продавца",
+    "stock": {"Российская": true, "Чоппа": true},
+    "photo": ""
+  },
+  {
+    "id": 2,
+    "name": "Жидкость D.L.T.A. 30ml",
+    "category": "Жижи",
+    "price": 400,
+    "description": "Вкусы уточняй у продавца",
+    "stock": {"Российская": true, "Чоппа": false},
+    "photo": ""
+  },
+  {
+    "id": 3,
+    "name": "Под-система Smoant Pasi 3",
+    "category": "Поды",
+    "price": 1200,
+    "description": "Комплект: устройство + картридж",
+    "stock": {"Российская": true, "Чоппа": true},
+    "photo": ""
+  }
+]
