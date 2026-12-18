@@ -243,6 +243,13 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
 .upd-banner .v{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--acc2);text-transform:uppercase}
 .upd-banner h2{font-size:19px;font-weight:900;margin:7px 0 8px}
 .upd-banner p{font-size:12.5px;color:var(--muted);line-height:1.6}
+.ord-neon{margin:12px 14px 0;padding:17px;border-radius:20px;border:2px solid var(--acc);background:linear-gradient(125deg,rgba(168,85,247,.38),rgba(217,70,239,.26) 50%,rgba(34,211,238,.22));box-shadow:0 0 26px var(--glow),0 0 70px var(--glow);animation:npulse 1.6s ease-in-out infinite}
+@keyframes npulse{0%,100%{box-shadow:0 0 16px var(--glow),0 0 44px var(--glow)}50%{box-shadow:0 0 34px var(--glow),0 0 90px var(--glow)}}
+.ord-neon .t1{font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:var(--acc2);text-transform:uppercase}
+.ord-neon .t2{font-size:19px;font-weight:900;margin-top:5px;text-shadow:0 0 14px var(--glow)}
+.ord-neon .t2 .st{color:#ffd166;text-transform:uppercase;letter-spacing:1px}
+.ord-neon .subline{font-size:12px;color:var(--text);opacity:.85;margin-top:6px;line-height:1.55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ord-neon .cbtn{margin-top:10px}
 .atab{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:4px}
 .atab td{padding:7px 4px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
 .atab tr:last-child td{border-bottom:none}
@@ -280,6 +287,7 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
 </header>
 
 <section class="view on" id="v-cat">
+  <div id="top-orders"></div>
   <div class="hero">
     <div class="kick">Libirny Shop · 2026</div>
     <h2 id="hero-title">Новые позиции<br><span>уже здесь</span></h2>
@@ -292,7 +300,6 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
     </div>
   </div>
   <div id="banner-wrap"></div>
-  <div id="top-orders"></div>
   <div class="warn" id="warn">⚠️ Открой магазин через кнопку бота, иначе заказ не отправится.</div>
   <div id="hit-wrap"></div>
   <div id="streets-wrap"></div>
@@ -326,8 +333,6 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
 </section>
 
 <section class="view" id="v-cart"><div class="wrap" id="cart-body"></div></section>
-
-<section class="view" id="v-ord"><div class="wrap" id="orders-page"></div></section>
 
 <section class="view" id="v-admin"><div class="wrap" id="admin-body"></div></section>
 
@@ -382,7 +387,6 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
   <div class="on" id="n-cat" onclick="go('cat')"><span class="ic">🏠</span>Каталог</div>
   <div id="n-rl" onclick="go('rl')"><span class="ic">🎰</span>Рулетка</div>
   <div id="n-cart" onclick="go('cart')"><span class="ic">🛒</span>Корзина<span class="npill" id="nav-badge" style="display:none">0</span></div>
-  <div id="n-ord" onclick="go('ord')"><span class="ic">📦</span>Заказы</div>
   <div id="n-info" onclick="go('info')"><span class="ic">ℹ️</span>Инфо</div>
 </nav>
 
@@ -404,7 +408,6 @@ nav .npill{position:absolute;top:4px;right:calc(50% - 21px);background:var(--dan
 </div>
 
 <div class="toast" id="toast"></div>
-
 <script>
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 if (!tg) { document.getElementById('warn').style.display = 'block'; }
@@ -670,31 +673,38 @@ function siteStatus(st){
   return 'оформлен';
 }
 function hasInTransit(){ return SRV_ORDERS.some(o=>siteStatus(o.status)==='едет'); }
+let STATUSES={};
 async function loadStatuses(){
   SRV_ORDERS=[];
-  if(!userId()) return;
-  try{
-    const r=await fetch('orders.json?t='+Date.now());
-    const j=await r.json();
-    if(Array.isArray(j)){
-      SRV_ORDERS=j.filter(o=>o&&String(o.user_id)===String(userId()));
-      SRV_ORDERS.forEach(o=>{ if(o.oid||o.id) STATUSES[String(o.oid||o.id)]=o.status; });
-    }
-  }catch(e){}
-  if(!SRV_ORDERS.length){
+  if(userId()){
     try{
-      const r=await fetch('statuses.json?t='+Date.now());
+      const r=await fetch('orders.json?t='+Date.now());
       const j=await r.json();
-      STATUSES=parseStatuses(j);
+      if(Array.isArray(j)){
+        SRV_ORDERS=j.filter(o=>o&&String(o.user_id)===String(userId()));
+        SRV_ORDERS.forEach(o=>{ if(o.oid||o.id) STATUSES[String(o.oid||o.id)]=o.status; });
+      }
     }catch(e){}
+    if(!SRV_ORDERS.length){
+      try{
+        const r=await fetch('statuses.json?t='+Date.now());
+        const j=await r.json();
+        STATUSES=parseStatuses(j);
+      }catch(e){}
+    }
   }
   renderOrders(); renderTopOrders();
   if(document.getElementById('v-cart').classList.contains('on')) renderCart();
 }
-let STATUSES={};
 function renderOrders(){
   renderOrdersInto(document.getElementById('orders-box'));
-  renderOrdersInto(document.getElementById('orders-page'));
+}
+function esc(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function stIcon(st){
+  if(st==='в сборке') return '🧾';
+  if(st==='едет') return '🚚';
+  if(st==='доставлен') return '✅';
+  return '📦';
 }
 function renderOrdersInto(box){
   if(!box) return;
@@ -709,7 +719,7 @@ function renderOrdersInto(box){
       return '<div class="order-card"><div class="row">'+
         '<div class="l"><b>'+(oid?'#'+oid+' · ':'')+fmt(o.total||0)+' ₽</b>'+
         '<small>'+items+'</small><small>'+(o.date||'')+'</small></div>'+
-        '<div class="s">'+st+'</div></div>'+
+        '<div class="s">'+stIcon(st)+' '+st+'</div></div>'+
         (canCancel?'<button class="cbtn" onclick="cancelOrder(\''+oid+'\')">✕ Отменить заказ</button>':'')+
         (canReview?'<button class="cbtn go" onclick="openReviewForm(\''+oid+'\')">⭐ Оставить отзыв</button>':'')+
         '<div id="rform-'+oid+'"></div>'+
@@ -724,28 +734,24 @@ function renderOrdersInto(box){
   }
   box.innerHTML=html;
 }
-function esc(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function stIcon(st){
-  if(st==='в сборке') return '🧾';
-  if(st==='едет') return '🚚';
-  if(st==='доставлен') return '✅';
-  return '🧾';
-}
 function renderTopOrders(){
   const box=document.getElementById('top-orders');
   if(!box) return;
   const act=SRV_ORDERS.filter(o=>{const st=siteStatus(o.status);return st==='оформлен'||st==='в сборке'||st==='едет';}).slice(-3).reverse();
   if(!act.length){ box.innerHTML=''; return; }
-  box.innerHTML='<div class="tops"><div class="tt">📦 Мои заказы</div>'+act.map(o=>{
-    const oid=String(o.oid||o.id||'');
-    const st=siteStatus(o.status);
-    const ok=st!=='едет';
-    const items=(o.items||[]).map(x=>x.name).join(', ')||'Заказ';
-    return '<div class="topo"><div class="nm">'+esc(items)+
-      '<small>#'+esc(oid)+' · '+fmt((o.total||0)+(o.delivery||0))+' ₽</small></div>'+
-      '<div class="st" style="color:'+(st==='едет'?'#ffd166':'var(--acc)')+'">'+stIcon(st)+' '+st+'</div>'+
-      '<button class="cbtn"'+(ok?'':' disabled')+' onclick="'+(ok?"cancelOrder('"+oid+"')":'')+'">✕ Отменить</button></div>';
-  }).join('')+'</div>';
+  const o=act[0];
+  const oid=String(o.oid||o.id||'');
+  const st=siteStatus(o.status);
+  const items=(o.items||[]).map(x=>x.name).join(', ')||'Заказ';
+  const canCancel=st!=='едет';
+  const sub=st==='оформлен'?'Менеджер скоро свяжется':(st==='в сборке'?'Собираем твоё':'Заказ уже едет к тебе');
+  box.innerHTML='<div class="ord-neon"><div class="t1">📦 Мой заказ · #'+esc(oid)+'</div>'+
+    '<div class="t2">'+stIcon(st)+' <span class="st">'+st+'</span></div>'+
+    '<div class="subline">'+esc(items)+' · '+fmt((o.total||0)+(o.delivery||0))+' ₽</div>'+
+    '<div style="font-size:11px;color:var(--muted);margin-top:4px">'+sub+'</div>'+
+    '<button class="cbtn"'+(canCancel?'':' disabled')+' onclick="'+(canCancel?"cancelOrder('"+oid+"')":'')+'">✕ Отменить заказ</button>'+
+    (act.length>1?'<div style="font-size:10.5px;color:var(--muted);margin-top:8px">Ещё активных заказов: '+(act.length-1)+'</div>':'')+
+    '</div>';
 }
 function cancelOrder(oid){
   if(!tg||!tg.sendData){ toast('Открой магазин через кнопку бота 🙂'); return; }
@@ -783,7 +789,7 @@ function submitReview(){
   tg.sendData(JSON.stringify({type:'review',user_id:userId(),code:code,stars:st,text:text,author:userName(),ts:Date.now()}));
   window.__rvStars=0;
   toast('Отзыв отправлен! Спасибо 💜'); haptic('ok');
-  setTimeout(loadReviews,4000).then(()=>renderShReviews());
+  setTimeout(()=>{ loadReviews().then(()=>renderShReviews()); },4000);
 }
 
 async function loadProducts(){
@@ -1038,6 +1044,7 @@ function updShFav(){
   b.classList.toggle('onx',!!onx);
   b.textContent=onx?'💛 В избранном':'🤍 В избранное';
 }
+
 function openSheet(code){
   const i=ITEMS.find(x=>x.code===code);
   if(!i) return;
@@ -1313,6 +1320,7 @@ function renderCart(){
     '<button class="clear-btn" onclick="clearCart()">Очистить корзину</button></div>';
   if(orderType==='delivery'&&load('faddress','')) recalcDelivery();
 }
+
 function submitOrder(){
   if(!tg||!tg.sendData){ toast('Открой магазин через кнопку бота 🙂'); return; }
   if(hasInTransit()){ toast('Сначала получи заказ, который «в пути» 🚚'); haptic('warn'); return; }
@@ -1353,13 +1361,6 @@ function submitOrder(){
   coupon=null; save('coupon',coupon);
   tg.sendData(JSON.stringify(payload));
 }
-function renderOrdersLegacy(){
-  const box=document.getElementById('orders-box');
-  if(!orders.length){ box.innerHTML='<p>Заказов пока не было. Оформи первый — он появится здесь 📜</p>'; return; }
-  box.innerHTML=orders.map(o=>
-    '<div class="order-card"><div class="row"><div class="l"><b>'+o.count+' поз. · '+fmt(o.total)+' ₽</b><small>'+o.date+'</small></div>'+
-    '<div class="s">оформлен</div></div></div>').join('');
-}
 function showDone(total,spinsAdded){
   cart={}; save('cart',cart);
   if(spinsAdded){ SPINS+=spinsAdded; save('spins_total',SPINS); renderSpinsUI(); }
@@ -1383,18 +1384,17 @@ function confetti(){
   }
 }
 function go(p){
-  ['cat','rl','cart','ord','info','done','admin'].forEach(id=>{
+  ['cat','rl','cart','info','done','admin'].forEach(id=>{
     const v=document.getElementById('v-'+id);
     if(v) v.classList.toggle('on',id===p);
   });
-  ['cat','rl','cart','ord','info'].forEach(id=>{
+  ['cat','rl','cart','info'].forEach(id=>{
     const n=document.getElementById('n-'+id);
     if(n) n.classList.toggle('on',id===p);
   });
   window.scrollTo(0,0);
   if(p==='cart') renderCart();
   if(p==='info') loadStatuses();
-  if(p==='ord') loadStatuses();
   if(p==='admin'&&adminAuthed) renderAdmin();
 }
 let toastTimer;
