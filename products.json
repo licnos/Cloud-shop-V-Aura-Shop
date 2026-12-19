@@ -1705,5 +1705,24 @@
   ],
   "img": "https://fgfhg55.github.io/-Libirny-Shop-/images/p1797580024852.jpg",
   "avail": "pre"
+ },
+ {
+  "code": "p1797712467521",
+  "name": "Ок",
+  "price": 500,
+  "cat": "💨 Подики",
+  "street": "Российская × Чопа",
+  "streets": [
+   "Российская × Чопа"
+  ],
+  "flavors": [
+   {
+    "name": "6",
+    "stock": {
+     "Российская × Чопа": 6
+    }
+   }
+  ],
+  "img": "https://licnos.github.io/Cloud-shop-V-Aura-Shop/images/p1797712467521.jpg"
  }
 ]
