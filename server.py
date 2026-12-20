@@ -206,6 +206,7 @@ async def start_cmd(m: types.Message):
         rows.append([KeyboardButton(text="⚙️ Управление"), KeyboardButton(text="ℹ️ Инфо")])
     else:
         rows.append([KeyboardButton(text="ℹ️ Инфо")])
+    rows.append([KeyboardButton(text="📦 Мои заказы")])
     rows.append([KeyboardButton(text="💬 Поддержка")])
     await m.answer(
         "✨ Добро пожаловать в Libirny Shop! ✨\n\n"
@@ -213,6 +214,7 @@ async def start_cmd(m: types.Message):
         "📦 Каталог — что есть в наличии\n"
         "🎟 Мои промокоды — твои скидки\n"
         "ℹ️ Инфо — доставка и контакты\n"
+        "📦 Мои заказы — статусы твоих заказов\n"
         "💬 Поддержка — задай вопрос менеджеру",
         reply_markup=ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True))
 
@@ -235,6 +237,37 @@ async def addadmin_cmd(m: types.Message):
     admins.append(uid)
     save_json(ADMINS_FILE, admins)
     await m.answer(f"✅ ID {uid} теперь админ.")
+
+
+@dp.message(F.text == "📦 Мои заказы")
+async def my_orders_btn(m: types.Message):
+    uid = m.from_user.id
+    mine = [o for o in orders if o.get("user_id") == uid]
+    if not mine:
+        return await m.answer("📦 Заказов пока нет — оформи первый через «🛒 Открыть магазин»!")
+    lines = []
+    for o in mine[-7:][::-1]:
+        oid = str(o.get("oid") or "—")
+        st = o.get("status", "новый")
+        its = "; ".join(x.get("name", "?") for x in (o.get("items") or [])) or "—"
+        lines.append(f"{STATUS_ICONS.get(st, '🆕')} #{oid} · {st} · {o.get('total', 0)} ₽\n"
+                     f"   {its}\n   🕒 {o.get('ts', '—')}")
+    await m.answer("📜 Твои заказы:\n\n" + "\n\n".join(lines))
+
+
+@dp.message(Command("help"))
+async def help_cmd(m: types.Message):
+    txt = ("🆘 Как пользоваться ботом:\n\n"
+           "🛒 Открыть магазин — оформить заказ\n"
+           "📦 Каталог — что есть в наличии\n"
+           "📦 Мои заказы — статусы твоих заказов\n"
+           "🎟 Мои промокоды — твои скидки\n"
+           "ℹ️ Инфо — доставка и контакты\n"
+           "💬 Поддержка — задать вопрос\n\n"
+           "Команды: /start, /id, /help")
+    if is_admin(m.from_user.id):
+        txt += "\n\n⚙️ Админ: /addadmin <ID>, «⚙️ Управление», /rev"
+    await m.answer(txt)
 
 
 # --- Поддержка ---
@@ -474,6 +507,12 @@ async def web_order(m: types.Message):
         else:
             used_promo = f"⚠️ Промокод {code} недействителен (чужой или уже использован)"
 
+    prize = o.get("applied_prize") or {}
+    free_delivery = isinstance(prize, dict) and prize.get("id") == "free_delivery"
+    delivery_val = o.get("delivery", 0)
+    if free_delivery:
+        delivery_val = 0
+
     lines = []
     for i in o.get("items", []):
         fl = f" · 🎯 {i['flavor']} ({i.get('street', '—')})" if i.get("flavor") else ""
@@ -487,16 +526,17 @@ async def web_order(m: types.Message):
         km_s = f" ({km} км)" if km is not None else ""
         head = (f"📦 Новый заказ №{oid}!\n\n🚚 Доставка{km_s}\n📍 Точка отгрузки: {o.get('shop') or '—'}\n"
                 f"🏠 Адрес: {o.get('address', '—')}\n\n" + "\n".join(lines))
-        dev_line = f"🚚 Доставка: {o.get('delivery', 0)} ₽"
+        dev_line = f"🚚 Доставка: {delivery_val} ₽" + (" 🎁 бесплатная (приз рулетки)" if free_delivery else "")
 
     text = (head + f"\n\n💵 Товары: {o.get('total', 0)} ₽\n{dev_line}\n"
-            f"💰 Итого: {o.get('total', 0) + o.get('delivery', 0)} ₽\n"
+            f"💰 Итого: {o.get('total', 0) + delivery_val} ₽\n"
             f"🆕 Статус: новый\n"
             f"👤 {o.get('name', '—')}\n📞 {o.get('phone', '—')}")
     if used_promo:
         text += f"\n\n{used_promo}"
-    if o.get("note"):
-        text += f"\n👅 Примечание: {o['note']}"
+    note_txt = str(o.get("note") or o.get("flavor") or "").strip()
+    if note_txt:
+        text += f"\n👅 Примечание: {note_txt}"
     text += f"\n\nОт: {m.from_user.full_name} (ID: {uid})"
 
     kb = InlineKeyboardMarkup(inline_keyboard=[
@@ -514,7 +554,8 @@ async def web_order(m: types.Message):
                    "type": o.get("order", "доставка"),
                    "address": o.get("address", ""),
                    "total": o.get("total", 0),
-                   "delivery": o.get("delivery", 0),
+                   "delivery": delivery_val,
+                   "prize": (prize.get("title") if isinstance(prize, dict) else None),
                    "user_id": uid,
                    "name": o.get("name", ""),
                    "phone": o.get("phone", ""),
@@ -526,7 +567,9 @@ async def web_order(m: types.Message):
         save_json(PROMO_FILE, promo)
         await push_promo()
 
-    reply = f"✅ Заказ №{oid} принят! Менеджер скоро свяжется с тобой.\n🆕 Статус: новый (следить — в «📜 Мои заказы» на сайте)."
+    reply = f"✅ Заказ №{oid} принят! Менеджер скоро свяжется с тобой.\n🆕 Статус: новый (следить — «📦 Мои заказы» в боте)."
+    if free_delivery:
+        reply += "\n🎁 Доставка засчитана бесплатно (приз рулетки)"
     if used_promo:
         reply += "\n" + used_promo
     await m.answer(reply)
