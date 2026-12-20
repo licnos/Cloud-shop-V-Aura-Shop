@@ -19828,6 +19828,7 @@ nav div.on::before{
     <input id="q" placeholder="Поиск по каталогу…" oninput="onSearch()">
     <button class="clr" id="qclr" onclick="document.getElementById('q').value='';onSearch()">✕</button>
   </div>
+  <div id="sug" style="display:none;background:var(--glass);border:1px solid var(--line);border-radius:14px;margin-top:8px;overflow:hidden"></div>
   <div class="chips" id="chips"></div>
   <div class="srow" id="frow"></div>
   <div class="grid" id="list"></div>
@@ -19921,6 +19922,7 @@ nav div.on::before{
     <div class="qty"><button onclick="shQty(-1)">−</button><b id="sh-q">1</b><button onclick="shQty(1)">+</button></div>
     <button class="sh-cta" id="sh-add" onclick="shAdd()">Добавить в корзину</button>
     <button class="sh-fav" id="sh-fav" onclick="toggleFav(shItem.code,true)">🤍 В избранное</button>
+    <button class="sh-fav" id="sh-share" onclick="shareProduct()">↗ Поделиться</button>
     <div id="sh-revs"></div>
   </div>
 </div>
@@ -20071,6 +20073,15 @@ function renderAdmin(){
     :'<tr><td>Поиском ещё не пользовались.</td></tr>';
   const pu=topU.length?topU.map(x=>'<tr><td>👤 '+x[0]+'</td><td>'+x[1]+' действий</td></tr>').join('')
     :'<tr><td>Пользователей не зафиксировано.</td></tr>';
+  const stk=ITEMS.length?ITEMS.map(i=>{
+    const fls=i.flavors||[];
+    const rows=fls.length?fls.map((f,fi)=>
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0"><span style="min-width:110px;font-size:12px">🎯 '+f.name+'</span>'+
+      (i.streets||[]).map((s,si)=>'<label style="font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:4px">'+s+
+        '<input type="number" min="0" id="sq_'+i.code+'_'+fi+'_'+si+'" value="'+fStockAt(i,f,s)+'" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--glass);color:var(--text)"></label>').join('')+
+      '</div>').join('') : '<div style="font-size:11.5px;color:var(--muted)">Без вкусов — остатки правятся в боте</div>';
+    return '<div class="pedit" style="flex-direction:column;align-items:stretch"><span style="font-weight:700">'+i.name+'</span>'+rows+'</div>';
+  }).join(''):'<div class="tm">Товаров пока нет.</div>';
   const pe=ITEMS.length?ITEMS.map(i=>
     '<div class="pedit"><span>'+i.name+'</span>'+
     '<input id="pe-'+i.code+'" value="'+i.price+'">'+
@@ -20080,13 +20091,17 @@ function renderAdmin(){
     '<div class="upd-banner"><div class="v">Обнова '+UPDATES[0].v+' · '+UPDATES[0].date+'</div>'+
     '<h2>👋 С возвращением, Сергей</h2><p>'+UPDATES[0].t+'</p></div>'+
     '<div class="icard"><h3>📊 Активности</h3>'+kpi+'</div>'+
+    '<div class="icard"><h3>📈 Выручка</h3><div id="adm-rev"><div class="tm">Считаю…</div></div></div>'+
     '<div class="icard"><h3>👁 Топ просмотров</h3><table class="atab">'+pv+'</table></div>'+
     '<div class="icard"><h3>🔍 Что искали</h3><table class="atab">'+ps+'</table></div>'+
     '<div class="icard"><h3>👥 Кто заходил</h3><table class="atab">'+pu+'</table></div>'+
     '<div class="icard"><h3>🕒 Журнал действий</h3><table class="atab">'+act+'</table></div>'+
+    '<div class="icard"><h3>🧰 Остатки на точках</h3><p style="margin-bottom:9px">Меняешь число — жми «Сохранить остатки»: бот обновит каталог и сам напишет тем, кто ждал поступление.</p>'+stk+
+    '<button class="cta" style="max-width:240px" onclick="saveStocks()">💾 Сохранить остатки</button></div>'+
     '<div class="icard"><h3>💰 Изменить цены</h3><p style="margin-bottom:9px">Меняешь цену — витрина обновится сразу. Полный каталог, наличие и плакат правятся через бота или файлами на GitHub.</p>'+pe+'</div>'+
     '<div class="icard"><h3>📜 История обнов</h3><table class="atab">'+upd+'</table></div>'+
     '<div class="icard"><button class="clear-btn" onclick="adminLogout()">Выйти из админки</button></div>';
+  loadAdminRev();
 }
 
 /* ============ ЛОГ СОБЫТИЙ ============ */
@@ -20326,6 +20341,15 @@ async function loadProducts(){
     p.streets=sts.filter(Boolean); return p;
   });
   ITEMS=raw.filter(inStock);
+  try{
+    const pl=load('price_log',{});
+    ITEMS.forEach(i=>{
+      if(typeof i.price!=='number') return;
+      const arr=pl[i.code]||[], last=arr.length?arr[arr.length-1].p:null;
+      if(last===null||last!==i.price){ arr.push({p:i.price,t:Date.now()}); pl[i.code]=arr.slice(-10); }
+    });
+    save('price_log',pl);
+  }catch(e){}
   const po=load('price_over',{});
   ITEMS.forEach(i=>{ if(po[i.code]) i.price=po[i.code]; });
   let changed=false;
@@ -20494,6 +20518,7 @@ let searchTimer=null;
 function onSearch(){
   const v=document.getElementById('q').value;
   document.getElementById('qclr').classList.toggle('show',!!v);
+  renderSuggest(v);
   clearTimeout(searchTimer);
   searchTimer=setTimeout(()=>{
     if(v.trim().length>2) track('search',v.trim());
@@ -20526,7 +20551,7 @@ function cardHTML(i){
     (cnt?'<div class="cnt">'+cnt+'</div>':'')+
     '<div class="pimg">'+img+(i.old_price?'<span class="badge sale">SALE</span>':'')+
     '<button class="fav '+(isFav?'onx':'')+'" onclick="event.stopPropagation();toggleFav(\''+i.code+'\')">'+(isFav?'💛':'🤍')+'</button></div>'+
-    '<div class="pb"><div class="pcat">'+(i.cat||'')+'</div><div class="pn">'+i.name+'</div>'+
+    '<div class="pb"><div class="pcat">'+(i.cat||'')+'</div><div class="pn">'+i.name+priceDirHTML(i)+'</div>'+
     '<div class="pts">📍 '+pts+'</div>'+fl+av+rat+
     '<div class="prow"><div class="ppr">'+old+fmt(itemPrice(i))+' <small>₽</small></div>'+btn+'</div></div></div></div>';
 }
@@ -20581,8 +20606,9 @@ function openSheet(code){
   document.getElementById('sh-price').innerHTML=
     (i.old_price&&i.old_price>i.price?'<span class="oldp">'+fmt(i.old_price)+' ₽</span> ':'')+fmt(itemPrice(i))+' <small>₽</small>';
   const rt=revAvg(i.code);
+  const pdir=priceDir(i);
   document.getElementById('sh-per').innerHTML=(isPre(i)?'<span class="sh-pre">⏳ Доставка 4–5 дней · оплата при встрече</span>':'<span class="sh-now">🟢 Сейчас есть</span>')+
-    '<br>Точки: '+(sts.join(', ')||pStreets(i).join(', ')||'—')+(rt?'<br>⭐ Рейтинг: '+rt:'');
+    '<br>Точки: '+(sts.join(', ')||pStreets(i).join(', ')||'—')+(rt?'<br>⭐ Рейтинг: '+rt:'')+(pdir?'<br>'+(pdir<0?'↓ Дешевле, чем раньше':'↑ Дороже, чем раньше'):'');
   renderFlavorChips(); updSh(); updShFav(); renderShReviews();
   document.getElementById('ovl').classList.add('on');
   document.getElementById('sheet').classList.add('on');
@@ -20596,8 +20622,9 @@ function renderFlavorChips(){
       const total=fStockSum(f);
       const per=pStreets(shItem).map(s=>{const q=fStockAt(shItem,f,s);return q>0?s+' ×'+q:null;}).filter(Boolean).join(', ');
       const off=total<=0||(shStreet&&fStockAt(shItem,f,shStreet)<=0);
+      const bell=off?'<button style="margin:8px auto 0;display:block;padding:6px 11px;font-size:11px;font-weight:700;border-radius:9px;border:1px solid var(--acc);background:var(--soft);color:var(--text);cursor:pointer" onclick="event.stopPropagation();askNotify(\''+f.name.replace(/'/g,"\\'")+'\')">🔔 Сообщи, когда появится</button>':'';
       return '<div class="flav-chip '+(shFlavor===f.name?'on':'')+' '+(off?'off':'')+'" onclick="pickFlavor(\''+f.name.replace(/'/g,"\\'")+'\')">'+
-        f.name+'<small>'+(off?'нет в наличии':(per||'×'+total))+'</small></div>';
+        f.name+'<small>'+(off?'нет в наличии':(per||'×'+total))+'</small>'+bell+'</div>';
     }).join('')+'</div>';
 }
 function pickFlavor(name){
@@ -20803,11 +20830,19 @@ function renderCart(){
     const i=ITEMS.find(x=>x.code===e.code);
     if(!i) return '';
     const key=ckey(e.code,e.flavor,e.street);
-    return '<div class="crow"><img src="'+(i.img||'')+'" alt="">'+
+    let mx=99;
+    if(hasFlavors(i)&&e.flavor){
+      const f=i.flavors.find(x=>x.name===e.flavor);
+      mx=f?fStockAt(i,f,e.street||'—'):99;
+    }
+    const atMax=e.q>=mx;
+    return '<div class="crow"'+(atMax?' style="outline:1px solid rgba(248,113,113,.45);border-radius:14px"':'')+'><img src="'+(i.img||'')+'" alt="">'+
       '<div class="m"><b>'+i.name+'</b><small>'+fmt(itemPrice(i))+' ₽ × '+e.q+
-      (e.flavor?' · 🎯 '+e.flavor:'')+' · 📍 '+(e.street||'—')+'</small></div>'+
+      (e.flavor?' · 🎯 '+e.flavor:'')+' · 📍 '+(e.street||'—')+
+      (atMax?'<br><span style="color:#f87171;font-weight:700;font-size:10px">осталось '+mx+' шт</span>':'')+'</small></div>'+
       '<div class="step"><button onclick="changeQty(\''+key+'\',-1)">−</button><b>'+e.q+'</b>'+
-      '<button onclick="changeQty(\''+key+'\',1)">+</button></div>'+
+      (atMax?'<button style="opacity:.35" onclick="toast(\'На точке осталось '+mx+' шт\');haptic(\'warn\')">+</button>'
+            :'<button onclick="changeQty(\''+key+'\',1)">+</button>')+'</div>'+
       '<div class="sum">'+fmt(itemPrice(i)*e.q)+' ₽</div></div>';
   }).join('');
   let couponHTML='';
@@ -20816,13 +20851,18 @@ function renderCart(){
       (coupon.percent?' — скидка '+coupon.percent+'% уже в ценах. Одноразовый.':'')+
       ' <span style="cursor:pointer;opacity:.7" onclick="coupon=null;save(\'coupon\',coupon);renderCart()">✕</span></div>';
   }
+  const promoCode=load('promo','');
+  const promoHTML='<div class="icard" style="padding:12px;margin:10px 0"><h3>🎟 Промокод</h3>'+
+    '<div style="display:flex;gap:8px"><input class="f" id="f-promo" placeholder="Например: LIBIRNY" value="'+promoCode+'" style="text-transform:uppercase">'+
+    '<button class="cta" style="max-width:112px;padding:10px;font-size:12.5px" onclick="applyPromo()">Проверить</button></div>'+
+    '<div style="font-size:10.5px;color:var(--muted);margin-top:6px">Код проверит бот — ответ придёт в чат.</div></div>';
   const lockWarn=hasInTransit()?'<div class="lockwarn">🚚 У тебя есть заказ «в пути». Новый можно оформить после его получения — так надёжнее.</div>':'';
   const addrBlock=orderType==='delivery'
     ?'<input class="f" id="f-address" placeholder="🏠 Адрес (улица, дом, квартира)" value="'+(load('faddress','')||'')+'" oninput="onAddrInput()" onblur="onAddrDone()" onkeydown="if(event.key===\'Enter\'){onAddrDone();this.blur()}">'+
      '<div class="shipbar"><div class="t">🚚 Доставка: <b id="dev-value">укажи адрес</b></div>'+
      '<div style="font-size:10.5px;color:var(--muted);margin-top:5px">Считается от точки выдачи</div></div>'
     :pickupBlock();
-  el.innerHTML=lockWarn+shipBarHTML()+rows+couponHTML+
+  el.innerHTML=lockWarn+shipBarHTML()+rows+couponHTML+promoHTML+
     '<h2 class="sec">Получение</h2>'+
     '<div style="display:flex;gap:8px;margin-bottom:12px">'+
     '<button style="flex:1;padding:13px;border-radius:15px;cursor:pointer;border:1.5px solid '+(orderType==='delivery'?'var(--acc)':'var(--line)')+';background:'+(orderType==='delivery'?'var(--soft)':'var(--glass)')+';color:var(--text);font-weight:700;font-size:13px" onclick="setOrderType(\'delivery\')">🚚 Доставка</button>'+
@@ -20866,7 +20906,7 @@ function submitOrder(){
   const delivery=deliveryPrice();
   const juiceQty=items.filter(x=>isJuice(x)).reduce((a,x)=>a+x.qty,0);
   const per=PRIZES.spins_per_juice||2;
-  const payload={type:'order',user_id:userId(),name:name,phone:phone,items:items,total:total,delivery:delivery,
+  const payload={type:'order',promo:(load('promo','')||''),user_id:userId(),name:name,phone:phone,items:items,total:total,delivery:delivery,
     address:isPickup?('Самовывоз: '+pickupShop):address,
     order:isPickup?('самовывоз · '+pickupShop):'доставка',
     shop:deliveryShop?deliveryShop.name:null,
@@ -20877,7 +20917,7 @@ function submitOrder(){
   orders.push({count:items.reduce((a,x)=>a+x.qty,0),total:total+delivery,date:new Date().toLocaleString('ru-RU')});
   save('orders',orders);
   track('order',fmt(total+delivery)+' ₽');
-  coupon=null; save('coupon',coupon);
+  coupon=null; save('coupon',coupon); save('promo','');
   tg.sendData(JSON.stringify(payload));
   showDone(total+delivery,gained);
   setTimeout(loadStatuses,5000);
@@ -20939,6 +20979,144 @@ track('visit','открытие сайта');
 loadProducts().catch(()=>{});
 initShops().catch(()=>{});
 renderBadge();
+
+/* ===== Новое: подсказки, история цен, промокод, подписки, шэринг, админка ===== */
+function priceDir(i){
+  const pl=load('price_log',{}), arr=pl[i.code]||[];
+  if(arr.length<2) return 0;
+  const prev=arr[arr.length-2].p;
+  if(i.price<prev) return -1;
+  if(i.price>prev) return 1;
+  return 0;
+}
+function priceDirHTML(i){
+  const d=priceDir(i);
+  if(!d) return '';
+  return ' <span style="font-size:10.5px;font-weight:700;color:'+(d<0?'#22c55e':'#f87171')+'">'+(d<0?'↓ дешевле':'↑ дороже')+'</span>';
+}
+function renderSuggest(v){
+  const box=document.getElementById('sug');
+  if(!box) return;
+  const q=(v||'').toLowerCase().trim();
+  if(!q){ box.style.display='none'; box.innerHTML=''; return; }
+  const seen={}, out=[];
+  for(const i of ITEMS){
+    if(out.length>=6) break;
+    if(String(i.name).toLowerCase().includes(q)&&!seen[i.name]){
+      seen[i.name]=1; out.push({t:i.name,sub:i.cat||'',code:i.code});
+    }
+    for(const f of (i.flavors||[])){
+      if(out.length>=6) break;
+      const label='🎯 '+f.name;
+      if(String(f.name).toLowerCase().includes(q)&&!seen[label]){
+        seen[label]=1; out.push({t:label,sub:i.name,code:i.code});
+      }
+    }
+  }
+  if(!out.length){ box.style.display='none'; return; }
+  box.innerHTML=out.map(s=>
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13.5px;color:var(--text)" onclick="pickSuggest(\''+s.code+'\')">'+
+    '<span>'+s.t+'</span><span style="font-size:11px;color:var(--muted)">'+s.sub+'</span></div>').join('');
+  box.style.display='block';
+}
+function pickSuggest(code){
+  document.getElementById('q').value='';
+  document.getElementById('qclr').classList.remove('show');
+  const b=document.getElementById('sug'); if(b){ b.style.display='none'; b.innerHTML=''; }
+  renderList();
+  openSheet(code);
+}
+function askNotify(fl){
+  if(!shItem) return;
+  if(tg&&tg.sendData){
+    tg.sendData(JSON.stringify({type:'notify',code:shItem.code,flavor:fl,name:shItem.name,user_id:userId()}));
+  } else {
+    toast('Открой магазин через кнопку бота 🙂');
+  }
+}
+function shareProduct(){
+  if(!shItem) return;
+  const url=window.location.href.split('#')[0];
+  const data={title:shItem.name,text:shItem.name+' — '+fmt(itemPrice(shItem))+' ₽ · Libirny Shop 💜',url:url};
+  if(navigator.share){ navigator.share(data).catch(function(){}); }
+  else if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url);
+    toast('Ссылка скопирована — отправь её в чат 💜');
+  } else toast('Поделиться тут нельзя');
+}
+function applyPromo(){
+  const el=document.getElementById('f-promo');
+  const v=((el&&el.value)||'').trim().toUpperCase();
+  if(!v){ toast('Введи промокод'); return; }
+  save('promo',v);
+  if(tg&&tg.sendData){
+    tg.sendData(JSON.stringify({type:'promocheck',code:v,user_id:userId()}));
+  } else toast('Открой магазин через кнопку бота 🙂');
+}
+async function loadAdminRev(){
+  const box=document.getElementById('adm-rev');
+  if(!box) return;
+  box.innerHTML='<div style="font-size:11.5px;color:var(--muted)">Считаю выручку…</div>';
+  let ords=[];
+  try{
+    const r=await fetch('orders.json?t='+Date.now());
+    ords=await r.json();
+    if(!Array.isArray(ords)) ords=[];
+  }catch(e){ ords=[]; }
+  const sum=a=>a.reduce((x,o)=>x+(o.total||0)+(o.delivery||0),0);
+  const pd=o=>{ const t=Date.parse(String(o.ts||'').replace(' ','T')); return isNaN(t)?0:t; };
+  const done=ords.filter(o=>o.status==='выполнен');
+  const act=ords.filter(o=>['новый','в сборке','в пути'].includes(o.status));
+  const d0=new Date(); d0.setHours(0,0,0,0);
+  const revAll=sum(done), revDay=sum(done.filter(o=>pd(o)>=d0.getTime())),
+        revWeek=sum(done.filter(o=>pd(o)>=Date.now()-7*864e5));
+  box.innerHTML='<div class="kpi">'+
+    '<div><b>'+fmt(revDay)+' ₽</b><small>сегодня</small></div>'+
+    '<div><b>'+fmt(revWeek)+' ₽</b><small>7 дней</small></div>'+
+    '<div><b>'+fmt(revAll)+' ₽</b><small>получено</small></div>'+
+    '<div><b>'+act.length+'</b><small>активных</small></div>'+
+    '<div><b>'+ords.length+'</b><small>всего заказов</small></div>'+
+    '<div><b>'+fmt(sum(act))+' ₽</b><small>в ожидании</small></div></div>';
+}
+function saveStocks(){
+  const upd=[];
+  document.querySelectorAll('[id^="sq_"]').forEach(inp=>{
+    const parts=inp.id.split('_');
+    if(parts.length!==4) return;
+    const code=parts[1], fi=+parts[2], si=+parts[3];
+    const i=ITEMS.find(x=>x.code===code);
+    if(!i) return;
+    const f=(i.flavors||[])[fi];
+    if(!f) return;
+    const st=(i.streets||[])[si];
+    if(!st) return;
+    upd.push({code:code,flavor:f.name,street:st,qty:parseInt(inp.value,10)||0});
+  });
+  if(!upd.length){ toast('Нечего сохранять'); return; }
+  if(tg&&tg.sendData){
+    tg.sendData(JSON.stringify({type:'stock',user_id:userId(),updates:upd}));
+  } else toast('Открой магазин через кнопку бота 🙂');
+}
+(function(){
+  const orig=window.changeQty;
+  if(typeof orig==='function'){
+    window.changeQty=function(key,d){
+      const en=cartEntries().find(e=>ckey(e.code,e.flavor,e.street)===key);
+      if(en&&d>0){
+        const i=ITEMS.find(x=>x.code===en.code);
+        if(i){
+          let mx=99;
+          if(hasFlavors(i)&&en.flavor){
+            const f=i.flavors.find(x=>x.name===en.flavor);
+            mx=f?fStockAt(i,f,en.street||'—'):99;
+          }
+          if(en.q+1>mx){ toast('На точке осталось '+mx+' шт'); haptic('warn'); return; }
+        }
+      }
+      return orig(key,d);
+    };
+  }
+})();
 </script>
 </body>
 </html>
