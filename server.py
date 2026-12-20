@@ -30,6 +30,7 @@ ORDERS_FILE = "orders.json"
 ADMINS_FILE = "admins.json"
 PROMO_FILE = "promocodes.json"
 REVIEWS_FILE = "reviews.json"
+NOTIFY_FILE = "notify.json"
 
 STATUSES = ["новый", "в сборке", "в пути", "выполнен"]
 STATUS_ICONS = {"новый": "🆕", "в сборке": "🧰", "в пути": "🚚", "выполнен": "✅", "отменён": "🚫"}
@@ -75,6 +76,7 @@ orders = load_json(ORDERS_FILE, [])
 admins = load_json(ADMINS_FILE, ADMINS_DEFAULT)
 promo = load_json(PROMO_FILE, {})
 reviews = load_json(REVIEWS_FILE, {})
+notify = load_json(NOTIFY_FILE, {})
 
 
 def is_admin(uid):
@@ -133,6 +135,29 @@ async def push_orders():
 async def push_reviews():
     return await gh_upload("reviews.json",
         json.dumps(reviews, ensure_ascii=False, indent=1).encode("utf-8"))
+
+
+async def push_notify():
+    return await gh_upload("notify.json",
+        json.dumps(notify, ensure_ascii=False, indent=1).encode("utf-8"))
+
+
+async def notify_restock(code, flavor_name, p_name, street):
+    """Пишем всем, кто просил сообщить о поступлении, и чистим их из списка."""
+    key = f"{code}:{flavor_name}"
+    users = notify.pop(key, [])
+    save_json(NOTIFY_FILE, notify)
+    await push_notify()
+    sent = 0
+    for uid in users:
+        try:
+            await bot.send_message(int(uid),
+                f"🔔 {p_name} · «{flavor_name}» снова в наличии на «{street}»!\n"
+                f"Успей — «🛒 Открыть магазин» 💜")
+            sent += 1
+        except Exception:
+            pass
+    return sent
 
 
 async def download_photo(file_id):
@@ -374,6 +399,66 @@ async def web_order(m: types.Message):
                 pass
         return await m.answer(f"✅ Заказ №{oid} отменён. Можно оформить новый!")
 
+    # --- Подписка «сообщи, когда появится» ---
+    if o.get("type") == "notify":
+        pcode = str(o.get("code") or "").strip()
+        flavor = str(o.get("flavor") or "").strip()
+        if not pcode:
+            return await m.answer("⚠️ Не понял, о каком товаре напомнить 🤔")
+        key = f"{pcode}:{flavor}"
+        users = notify.setdefault(key, [])
+        if uid in users:
+            return await m.answer("🔔 Ты уже в списке — напишу, как только появится!")
+        users.append(uid)
+        save_json(NOTIFY_FILE, notify)
+        await push_notify()
+        return await m.answer("🔔 Записал! Напишу, когда «" + str(o.get('name') or pcode) +
+                              (f" · {flavor}" if flavor else "") + "» появится в наличии.")
+
+    # --- Проверка промокода из корзины ---
+    if o.get("type") == "promocheck":
+        pcode = str(o.get("code") or "").strip().upper()
+        d = promo.get(pcode)
+        if d and d.get("used"):
+            return await m.answer(f"⚠️ Промокод {pcode} уже использован.")
+        if d and d.get("user_id") != uid:
+            return await m.answer(f"⚠️ Промокод {pcode} выдан другому человеку.")
+        if d:
+            return await m.answer(f"🎟 Промокод {pcode} действителен: скидка {d.get('percent', 0)}%.\n"
+                                  "Введи его в корзине — применится при заказе.")
+        return await m.answer(f"⚠️ Промокод {pcode} не найден. Проверь написание.")
+
+    # --- Смена остатков с сайта (админка) ---
+    if o.get("type") == "stock":
+        if not is_admin(uid):
+            return await m.answer("⛔ Менять остатки может только админ.")
+        notes, refilled = [], []
+        for u in (o.get("updates") or []):
+            p = next((x for x in products if x.get("code") == u.get("code")), None)
+            if not p:
+                continue
+            st = str(u.get("street") or "—")
+            fl = str(u.get("flavor") or "")
+            try:
+                q = max(0, int(u.get("qty", 0)))
+            except (TypeError, ValueError):
+                q = 0
+            f = next((x for x in p.get("flavors", []) if x.get("name") == fl), None)
+            if not f:
+                continue
+            was = fl_stock(f, st)
+            f.setdefault("stock", {})[st] = q
+            notes.append(f"• {p['name']} · {fl} @ {st}: {was} → {q}")
+            if was <= 0 < q:
+                refilled.append((p, f, st))
+        if not notes:
+            return await m.answer("⚠️ Не нашёл ни одного вкуса для правки.")
+        save_json(PRODUCTS_FILE, products)
+        await push_products()
+        for p, f, st in refilled:
+            await notify_restock(p["code"], f["name"], p["name"], st)
+        return await m.answer("✅ Остатки обновлены:\n" + "\n".join(notes[:20]))
+
     oid = str(int(time.time() * 1000))
     code = (o.get("promo") or "").strip().upper()
     used_promo = None
@@ -414,9 +499,12 @@ async def web_order(m: types.Message):
         text += f"\n👅 Примечание: {o['note']}"
     text += f"\n\nОт: {m.from_user.full_name} (ID: {uid})"
 
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✅ Принять", callback_data=f"ordacc:{oid}"),
+         InlineKeyboardButton(text="📞 Телефон", callback_data=f"ordtel:{oid}")]])
     for aid in admins:
         try:
-            await bot.send_message(aid, text)
+            await bot.send_message(aid, text, reply_markup=kb)
         except Exception:
             pass
 
@@ -457,6 +545,7 @@ async def admin_menu(m: types.Message):
         [InlineKeyboardButton(text="🗑 Удалить товар", callback_data="dellist")],
         [InlineKeyboardButton(text="📦 Список товаров", callback_data="prolist")],
         [InlineKeyboardButton(text="📊 Статистика", callback_data="stats")],
+        [InlineKeyboardButton(text="📈 Выручка", callback_data="rev")],
     ])
     await m.answer("Панель управления:", reply_markup=kb)
 
@@ -512,8 +601,16 @@ async def ords_set(c: types.CallbackQuery):
         uid = o.get("user_id")
         if uid:
             try:
-                await bot.send_message(uid,
-                    f"📦 Заказ {oid}: статус обновлён → {STATUS_ICONS[new]} {new}")
+                if new == "выполнен":
+                    kb = InlineKeyboardMarkup(inline_keyboard=[
+                        [InlineKeyboardButton(text="✅ Получил", callback_data=f"got:{oid}"),
+                         InlineKeyboardButton(text="⭐ Оставить отзыв", callback_data=f"rvq:{oid}")]])
+                    await bot.send_message(uid,
+                        f"🎉 Заказ {oid} приехал! Забрал?",
+                        reply_markup=kb)
+                else:
+                    await bot.send_message(uid,
+                        f"📦 Заказ {oid}: статус обновлён → {STATUS_ICONS[new]} {new}")
             except Exception:
                 pass
         await c.message.edit_text(
@@ -725,6 +822,8 @@ async def restock_qty(m: types.Message, state: FSMContext):
         f["stock"][st] = fl_stock(f, st) + n
         save_json(PRODUCTS_FILE, products)
         ok = await push_products()
+        if f["stock"][st] > 0:
+            await notify_restock(p["code"], f["name"], p["name"], st)
         await m.answer(f"✅ «{f['name']}» у «{p['name']}» на «{st}»: теперь {f['stock'][st]} шт"
                        + ("." if ok else "\n(локально; ошибка GitHub)"))
     await state.clear()
@@ -839,6 +938,107 @@ def build_stats():
     return (f"📊 Статистика\nЗаказов: {len(orders)}\n{st_line or '—'}\n"
             f"🚚 Доставка: {len(orders) - pick} · 🏠 Самовывоз: {pick}\nВыручка: {rev} ₽ + доставка {dev} ₽\n\n"
             f"🔥 Топ товаров:\n{top or '—'}\n\n🎯 Популярные вкусы:\n{fl or '—'}")
+
+
+# --- Выручка ---
+def build_revenue():
+    if not orders:
+        return "📈 Заказов пока нет — выручка появится после первых продаж."
+
+    def tot(o):
+        return o.get("total", 0) + o.get("delivery", 0)
+
+    def ts_of(o):
+        try:
+            return time.mktime(time.strptime(o.get("ts", ""), "%Y-%m-%d %H:%M"))
+        except Exception:
+            return 0
+
+    now = time.time()
+    done = [o for o in orders if o.get("status") == "выполнен"]
+    active = [o for o in orders if o.get("status") in ("новый", "в сборке", "в пути")]
+    cancelled = [o for o in orders if o.get("status") == "отменён"]
+    rev_all = sum(tot(o) for o in done)
+    rev_day = sum(tot(o) for o in done if now - ts_of(o) < 24 * 3600)
+    rev_week = sum(tot(o) for o in done if now - ts_of(o) < 7 * 24 * 3600)
+    avg = rev_all // len(done) if done else 0
+    return (f"📈 Выручка\n\n"
+            f"✅ Получено: {rev_all} ₽ ({len(done)} заказов)\n"
+            f"🕒 За 24 часа: {rev_day} ₽ · За 7 дней: {rev_week} ₽\n"
+            f"🧮 Средний чек: {avg} ₽\n\n"
+            f"🚚 В ожидании: {sum(tot(o) for o in active)} ₽ ({len(active)} заказов)\n"
+            f"🚫 Отменено: {len(cancelled)}")
+
+
+@dp.callback_query(F.data == "rev")
+async def rev_cb(c: types.CallbackQuery):
+    await c.answer()
+    await c.message.answer(build_revenue())
+
+
+@dp.message(Command("rev"))
+async def rev_cmd(m: types.Message):
+    if is_admin(m.from_user.id):
+        await m.answer(build_revenue())
+
+
+# --- Кнопки у заказа админа и клиента ---
+@dp.callback_query(F.data.startswith("ordacc:"))
+async def ord_acc(c: types.CallbackQuery):
+    oid = c.data.split(":", 1)[1]
+    o = next((x for x in orders if str(x.get("oid")) == oid), None)
+    if not o:
+        return await c.answer("Заказ не найден", show_alert=True)
+    if o.get("status") != "новый":
+        return await c.answer(f"Уже «{o.get('status')}»", show_alert=True)
+    o["status"] = "в сборке"
+    save_json(ORDERS_FILE, orders)
+    await push_orders()
+    uid2 = o.get("user_id")
+    if uid2:
+        try:
+            await bot.send_message(uid2, f"📦 Заказ №{oid} принят в работу! Статус: 🧰 в сборке")
+        except Exception:
+            pass
+    try:
+        await c.message.edit_text((c.message.text or "") + "\n\n✅ Принято → в сборке")
+    except Exception:
+        pass
+    await c.answer("Принято ✅")
+
+
+@dp.callback_query(F.data.startswith("ordtel:"))
+async def ord_tel(c: types.CallbackQuery):
+    oid = c.data.split(":", 1)[1]
+    o = next((x for x in orders if str(x.get("oid")) == oid), None)
+    if not o:
+        return await c.answer("Заказ не найден", show_alert=True)
+    await c.answer(f"📞 {o.get('phone', '—')} · {o.get('name', '—')}", show_alert=True)
+
+
+@dp.callback_query(F.data.startswith("got:"))
+async def got_cb(c: types.CallbackQuery):
+    oid = c.data.split(":", 1)[1]
+    o = next((x for x in orders if str(x.get("oid")) == oid), None)
+    if o:
+        o["received"] = True
+        save_json(ORDERS_FILE, orders)
+        await push_orders()
+    try:
+        await c.message.edit_text("💜 Спасибо, что забрал заказ! Если что-то не так — напиши в поддержку.")
+    except Exception:
+        pass
+    await c.answer()
+
+
+@dp.callback_query(F.data.startswith("rvq:"))
+async def rvq_cb(c: types.CallbackQuery):
+    oid = c.data.split(":", 1)[1]
+    o = next((x for x in orders if str(x.get("oid")) == oid), None)
+    if not o:
+        return await c.answer("Заказ не найден", show_alert=True)
+    await review_ask(o.get("user_id"), o)
+    await c.answer("Оцени от 1 до 5 ниже ⭐")
 
 
 # --- Отзывы ---
