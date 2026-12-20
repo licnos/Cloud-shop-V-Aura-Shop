@@ -633,6 +633,9 @@ async function loadProducts(){
     p.streets=sts.filter(Boolean); return p;
   });
   ITEMS=raw.filter(inStock);
+
+  const po=load('price_over',{});
+  ITEMS.forEach(i=>{ if(po[i.code]) i.price=po[i.code]; });
   try{
     const pl=load('price_log',{});
     ITEMS.forEach(i=>{
@@ -642,8 +645,15 @@ async function loadProducts(){
     });
     save('price_log',pl);
   }catch(e){}
-  const po=load('price_over',{});
-  ITEMS.forEach(i=>{ if(po[i.code]) i.price=po[i.code]; });
+  try{
+    const pl2=load('price_log',{});
+    ITEMS.forEach(i=>{
+      const arr=pl2[i.code]||[];
+      const minp=arr.length?Math.min.apply(null,arr.map(e=>e.p)):null;
+      i.lo=(minp!==null&&typeof i.price==='number'&&minp<i.price)?minp:null;
+    });
+  }catch(e){}
+
   let changed=false;
   for(const k of Object.keys(cart)){
     const parts=k.split('|'), code=parts[0], fl=parts[1]||null, st=parts[2]||null;
