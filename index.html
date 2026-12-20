@@ -317,6 +317,7 @@ function renderAdmin(){
     '<h2>👋 С возвращением, Сергей</h2><p>'+UPDATES[0].t+'</p></div>'+
     '<div class="icard"><h3>📊 Активности</h3>'+kpi+'</div>'+
     '<div class="icard"><h3>📈 Выручка</h3><div id="adm-rev"><div class="tm">Считаю…</div></div></div>'+
+    '<div class="icard"><h3>🔥 Топ недели</h3><div id="adm-top"><div class="tm">Считаю…</div></div></div>'+
     '<div class="icard"><h3>👁 Топ просмотров</h3><table class="atab">'+pv+'</table></div>'+
     '<div class="icard"><h3>🔍 Что искали</h3><table class="atab">'+ps+'</table></div>'+
     '<div class="icard"><h3>👥 Кто заходил</h3><table class="atab">'+pu+'</table></div>'+
@@ -456,6 +457,20 @@ async function loadStatuses(){
   renderOrders(); renderTopOrders();
   if(document.getElementById('v-cart').classList.contains('on')) renderCart();
 }
+const __oldLoadStatuses=loadStatuses;
+loadStatuses=async function(){ await __oldLoadStatuses();
+  try{
+    const snap=JSON.stringify(STATUSES);
+    if(window.__stSnap&&window.__stSnap!==snap){
+      const prev=JSON.parse(window.__stSnap);
+      Object.keys(STATUSES).forEach(k=>{
+        if(prev[k]!==STATUSES[k]) toast('📦 Заказ #'+k+': '+stIcon(STATUSES[k])+' '+siteStatus(STATUSES[k]));
+      });
+    }
+    window.__stSnap=snap;
+  }catch(e){}
+};
+setInterval(()=>{ if(document.visibilityState==='visible') loadStatuses(); },60000);
 function renderOrders(){
   renderOrdersInto(document.getElementById('orders-box'));
 }
@@ -1301,7 +1316,31 @@ async function loadAdminRev(){
     '<div><b>'+fmt(revAll)+' ₽</b><small>получено</small></div>'+
     '<div><b>'+act.length+'</b><small>активных</small></div>'+
     '<div><b>'+ords.length+'</b><small>всего заказов</small></div>'+
-    '<div><b>'+fmt(sum(act))+' ₽</b><small>в ожидании</small></div></div>';
+    '<div><b>'+fmt(sum(act))+' ₽</b><small>в ожидании</small></div></div>'+
+    '<div style="margin-top:10px"><button onclick="exportOrdersCsv()" style="width:100%;padding:10px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-weight:600;font-size:14px">⬇️ Выгрузить заказы (CSV)</button></div>';
+  const w7=ords.filter(o=>pd(o)>=Date.now()-7*864e5&&o.status!=='отменён');
+  const cnt={}; w7.forEach(o=>(o.items||[]).forEach(i=>{ if(i&&i.name) cnt[i.name]=(cnt[i.name]||0)+(+i.qty||1); }));
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]+' — '+x[1]+' шт').join('<br>');
+  const tb=document.getElementById('adm-top');
+  if(tb) tb.innerHTML=top?'<div style="font-size:12.5px;line-height:1.7">🔥 '+top+'</div>':'<div style="font-size:11.5px;color:var(--muted)">Продаж за неделю пока нет.</div>';
+}
+async function exportOrdersCsv(){
+  let ords=[];
+  try{ const r=await fetch('orders.json?t='+Date.now()); ords=await r.json(); if(!Array.isArray(ords)) ords=[]; }catch(e){}
+  if(!ords.length){ toast('Заказов пока нет'); return; }
+  const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"';
+  const rows=[['oid','дата','статус','имя','телефон','товары','товары ₽','доставка ₽','итого ₽','промокод']];
+  ords.slice().reverse().forEach(o=>{
+    rows.push([o.oid||'',o.ts||'',o.status||'',o.name||'',o.phone||'',
+      (o.items||[]).map(i=>i.name+' ×'+i.qty+(i.flavor?' ('+i.flavor+')':'')).join('; '),
+      o.total||0,o.delivery||0,(o.total||0)+(o.delivery||0),o.promo||'']);
+  });
+  const csv='\uFEFF'+rows.map(r=>r.map(q).join(';')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='libirny-orders.csv'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  toast('Файл скачан 📄');
 }
 function saveStocks(){
   const upd=[];
