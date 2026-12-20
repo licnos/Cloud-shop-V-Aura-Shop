@@ -201,20 +201,20 @@ async def start_cmd(m: types.Message):
     rows = [
         [KeyboardButton(text="🛒 Открыть магазин", web_app=WebAppInfo(url=WEB_APP_URL))],
         [KeyboardButton(text="📦 Каталог"), KeyboardButton(text="🎟 Мои промокоды")],
+        [KeyboardButton(text="📦 Мои заказы")],
     ]
     if is_admin(m.from_user.id):
         rows.append([KeyboardButton(text="⚙️ Управление"), KeyboardButton(text="ℹ️ Инфо")])
     else:
         rows.append([KeyboardButton(text="ℹ️ Инфо")])
-    rows.append([KeyboardButton(text="📦 Мои заказы")])
     rows.append([KeyboardButton(text="💬 Поддержка")])
     await m.answer(
         "✨ Добро пожаловать в Libirny Shop! ✨\n\n"
         "🛒 Магазин — витрина с товарами\n"
         "📦 Каталог — что есть в наличии\n"
+        "📦 Мои заказы — статус твоих заказов\n"
         "🎟 Мои промокоды — твои скидки\n"
         "ℹ️ Инфо — доставка и контакты\n"
-        "📦 Мои заказы — статусы твоих заказов\n"
         "💬 Поддержка — задай вопрос менеджеру",
         reply_markup=ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True))
 
@@ -237,37 +237,6 @@ async def addadmin_cmd(m: types.Message):
     admins.append(uid)
     save_json(ADMINS_FILE, admins)
     await m.answer(f"✅ ID {uid} теперь админ.")
-
-
-@dp.message(F.text == "📦 Мои заказы")
-async def my_orders_btn(m: types.Message):
-    uid = m.from_user.id
-    mine = [o for o in orders if o.get("user_id") == uid]
-    if not mine:
-        return await m.answer("📦 Заказов пока нет — оформи первый через «🛒 Открыть магазин»!")
-    lines = []
-    for o in mine[-7:][::-1]:
-        oid = str(o.get("oid") or "—")
-        st = o.get("status", "новый")
-        its = "; ".join(x.get("name", "?") for x in (o.get("items") or [])) or "—"
-        lines.append(f"{STATUS_ICONS.get(st, '🆕')} #{oid} · {st} · {o.get('total', 0)} ₽\n"
-                     f"   {its}\n   🕒 {o.get('ts', '—')}")
-    await m.answer("📜 Твои заказы:\n\n" + "\n\n".join(lines))
-
-
-@dp.message(Command("help"))
-async def help_cmd(m: types.Message):
-    txt = ("🆘 Как пользоваться ботом:\n\n"
-           "🛒 Открыть магазин — оформить заказ\n"
-           "📦 Каталог — что есть в наличии\n"
-           "📦 Мои заказы — статусы твоих заказов\n"
-           "🎟 Мои промокоды — твои скидки\n"
-           "ℹ️ Инфо — доставка и контакты\n"
-           "💬 Поддержка — задать вопрос\n\n"
-           "Команды: /start, /id, /help")
-    if is_admin(m.from_user.id):
-        txt += "\n\n⚙️ Админ: /addadmin <ID>, «⚙️ Управление», /rev"
-    await m.answer(txt)
 
 
 # --- Поддержка ---
@@ -507,16 +476,15 @@ async def web_order(m: types.Message):
         else:
             used_promo = f"⚠️ Промокод {code} недействителен (чужой или уже использован)"
 
-    prize = o.get("applied_prize") or {}
-    free_delivery = isinstance(prize, dict) and prize.get("id") == "free_delivery"
-    delivery_val = o.get("delivery", 0)
-    if free_delivery:
-        delivery_val = 0
-
     lines = []
     for i in o.get("items", []):
         fl = f" · 🎯 {i['flavor']} ({i.get('street', '—')})" if i.get("flavor") else ""
         lines.append(f"• {i['name']} × {i['qty']} — {i['price']} ₽{fl}")
+
+    prize = o.get("applied_prize") or {}
+    is_pick = str(o.get("order", "")).startswith("самовывоз")
+    free_dev = (not is_pick) and prize.get("id") == "free_delivery"
+    delivery_val = 0 if free_dev else (o.get("delivery", 0) or 0)
 
     if str(o.get("order", "")).startswith("самовывоз"):
         head = f"📦 Новый заказ №{oid}!\n\n🏠 {o.get('order')}\n\n" + "\n".join(lines)
@@ -526,7 +494,7 @@ async def web_order(m: types.Message):
         km_s = f" ({km} км)" if km is not None else ""
         head = (f"📦 Новый заказ №{oid}!\n\n🚚 Доставка{km_s}\n📍 Точка отгрузки: {o.get('shop') or '—'}\n"
                 f"🏠 Адрес: {o.get('address', '—')}\n\n" + "\n".join(lines))
-        dev_line = f"🚚 Доставка: {delivery_val} ₽" + (" 🎁 бесплатная (приз рулетки)" if free_delivery else "")
+        dev_line = "🚚 Доставка: 🎁 бесплатная (приз рулетки)" if free_dev else f"🚚 Доставка: {o.get('delivery', 0)} ₽"
 
     text = (head + f"\n\n💵 Товары: {o.get('total', 0)} ₽\n{dev_line}\n"
             f"💰 Итого: {o.get('total', 0) + delivery_val} ₽\n"
@@ -534,6 +502,8 @@ async def web_order(m: types.Message):
             f"👤 {o.get('name', '—')}\n📞 {o.get('phone', '—')}")
     if used_promo:
         text += f"\n\n{used_promo}"
+    if free_dev:
+        text += "\n🎁 Доставка засчитана бесплатно — приз рулетки 🎰"
     note_txt = str(o.get("note") or o.get("flavor") or "").strip()
     if note_txt:
         text += f"\n👅 Примечание: {note_txt}"
@@ -555,7 +525,6 @@ async def web_order(m: types.Message):
                    "address": o.get("address", ""),
                    "total": o.get("total", 0),
                    "delivery": delivery_val,
-                   "prize": (prize.get("title") if isinstance(prize, dict) else None),
                    "user_id": uid,
                    "name": o.get("name", ""),
                    "phone": o.get("phone", ""),
@@ -567,12 +536,41 @@ async def web_order(m: types.Message):
         save_json(PROMO_FILE, promo)
         await push_promo()
 
-    reply = f"✅ Заказ №{oid} принят! Менеджер скоро свяжется с тобой.\n🆕 Статус: новый (следить — «📦 Мои заказы» в боте)."
-    if free_delivery:
-        reply += "\n🎁 Доставка засчитана бесплатно (приз рулетки)"
+    reply = f"✅ Заказ №{oid} принят! Менеджер скоро свяжется с тобой.\n🆕 Статус: новый (следить — в «📜 Мои заказы» на сайте)."
     if used_promo:
         reply += "\n" + used_promo
     await m.answer(reply)
+
+
+@dp.message(F.text == "📦 Мои заказы")
+@dp.message(Command("orders"))
+async def my_orders(m: types.Message):
+    uid = m.from_user.id
+    mine = [o for o in orders if str(o.get("user_id")) == str(uid)][-7:]
+    if not mine:
+        return await m.answer("📦 Заказов пока нет. Открой магазин и оформи первый!")
+    lines = []
+    for o in reversed(mine):
+        ic = STATUS_ICONS.get(o.get("status", "новый"), "🆕")
+        its = ", ".join((i.get("name", "") + (" · " + i["flavor"] if i.get("flavor") else ""))
+                        for i in (o.get("items") or [])[:3])
+        lines.append(f"{ic} №{o.get('oid', '—')} · {o.get('status', 'новый')} · {o.get('total', 0)} ₽\n   {its or '—'}")
+    await m.answer("📦 Твои последние заказы:\n\n" + "\n\n".join(lines))
+
+
+@dp.message(Command("help"))
+async def help_cmd(m: types.Message):
+    txt = ("ℹ️ Libirny Shop:\n"
+           "🛒 «Открыть магазин» — витрина и корзина\n"
+           "📦 Мои заказы — статусы последних заказов\n"
+           "🎟 Мои промокоды — твои скидки\n"
+           "💬 Поддержка — вопрос менеджеру\n"
+           "/id — твой ID")
+    if is_admin(m.from_user.id):
+        txt += ("\n\n⚙️ Админ: «⚙️ Управление» — панель\n"
+                "📈 /rev — выручка\n"
+                "/orders — мои заказы")
+    await m.answer(txt)
 
 
 # --- Админка ---
@@ -1035,6 +1033,41 @@ async def ord_acc(c: types.CallbackQuery):
     if o.get("status") != "новый":
         return await c.answer(f"Уже «{o.get('status')}»", show_alert=True)
     o["status"] = "в сборке"
+    dec_lines = []
+    for it in o.get("items", []):
+        p = next((x for x in products if x.get("code") == it.get("code")), None)
+        if not p:
+            continue
+        f = next((x for x in p.get("flavors", []) if x.get("name") == (it.get("flavor") or "")), None)
+        if not f:
+            continue
+        d = f.setdefault("stock", {})
+        st = str(it.get("street") or "")
+        if st not in d:
+            cand = [k for k in d if d.get(k)]
+            if not cand:
+                continue
+            st = cand[0]
+        try:
+            q = max(0, d.get(st, 0) - int(it.get("qty", 0) or 0))
+        except (TypeError, ValueError):
+            q = d.get(st, 0)
+        was = d.get(st, 0)
+        d[st] = q
+        mark = ""
+        if q == 0:
+            mark = " — ❌ закончился"
+        elif q <= 2:
+            mark = " — ❗ мало осталось"
+        dec_lines.append(f"• {p['name']} · {it.get('flavor')} @ {st}: {was} → {q}{mark}")
+    if dec_lines:
+        save_json(PRODUCTS_FILE, products)
+        await push_products()
+        for aid in admins:
+            try:
+                await bot.send_message(aid, "📉 Остатки после заказа №" + oid + ":\n" + "\n".join(dec_lines[:15]))
+            except Exception:
+                pass
     save_json(ORDERS_FILE, orders)
     await push_orders()
     uid2 = o.get("user_id")
@@ -1109,6 +1142,16 @@ async def rate_cb(c: types.CallbackQuery):
     reviews[oid] = {"user_id": o.get("user_id"), "rating": n,
                     "items": o.get("items", []), "ts": time.strftime("%Y-%m-%d %H:%M")}
     o["review"] = n
+    author = (o.get("name") or "клиент")
+    ts_now = time.strftime("%Y-%m-%d %H:%M")
+    for it in o.get("items", []):
+        pcode = it.get("code")
+        if not pcode:
+            continue
+        reviews.setdefault(pcode, [])
+        if not any(isinstance(x, dict) and x.get("oid") == oid for x in reviews[pcode]):
+            reviews[pcode].append({"stars": n, "text": "Оценка из чата",
+                                   "author": author, "oid": oid, "ts": ts_now})
     save_json(REVIEWS_FILE, reviews)
     await push_reviews()
     save_json(ORDERS_FILE, orders)
