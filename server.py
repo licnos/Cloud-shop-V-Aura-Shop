@@ -91,6 +91,10 @@ def fl_stock(f, st):
     return int((f.get("stock") or {}).get(st, 0))
 
 
+def is_preorder(fl):
+    return "предзаказ" in str(fl or "").lower()
+
+
 async def gh_upload(path, data_bytes):
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{path}"
     headers = {"Authorization": f"Bearer {GITHUB_TOKEN}",
@@ -190,6 +194,10 @@ class Support(StatesGroup):
 
 
 class AdminReply(StatesGroup):
+    wait = State()
+
+
+class FindOrder(StatesGroup):
     wait = State()
 
 
@@ -314,7 +322,10 @@ async def catalog_btn(m: types.Message):
             for f in p["flavors"]:
                 per = ", ".join(f"{st} ×{fl_stock(f, st)}"
                                 for st in p.get("streets", []) if fl_stock(f, st) > 0)
-                fl.append(f"{f['name']}: {per or 'нет в наличии'}")
+                if is_preorder(f["name"]):
+                    fl.append(f"{f['name']}: ⏳ под заказ (4–5 дней)")
+                else:
+                    fl.append(f"{f['name']}: {per or 'нет в наличии'}")
             s += "\n   🎯 " + "; ".join(fl)
         lines.append(s)
     await m.answer("📦 Каталог:\n\n" + "\n".join(lines) +
@@ -479,6 +490,8 @@ async def web_order(m: types.Message):
     lines = []
     for i in o.get("items", []):
         fl = f" · 🎯 {i['flavor']} ({i.get('street', '—')})" if i.get("flavor") else ""
+        if is_preorder(i.get("flavor")):
+            fl += " ⏳ (4–5 дней)"
         lines.append(f"• {i['name']} × {i['qty']} — {i['price']} ₽{fl}")
 
     prize = o.get("applied_prize") or {}
@@ -578,32 +591,89 @@ async def help_cmd(m: types.Message):
 async def admin_menu(m: types.Message):
     if not is_admin(m.from_user.id):
         return
+    new_cnt = sum(1 for o in orders if o.get("status", "новый") == "новый")
+    label = "🚚 Заказы" + (f" · {new_cnt} новых" if new_cnt else "")
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="➕ Добавить товар", callback_data="add")],
-        [InlineKeyboardButton(text="💊 Пополнить вкус", callback_data="restock")],
-        [InlineKeyboardButton(text="🚚 Статусы заказов", callback_data="ords")],
+        [InlineKeyboardButton(text=label, callback_data="ords")],
+        [InlineKeyboardButton(text="➕ Добавить товар", callback_data="add"),
+         InlineKeyboardButton(text="💊 Пополнить вкус", callback_data="restock")],
         [InlineKeyboardButton(text="📍 Добавить улицу", callback_data="addst")],
-        [InlineKeyboardButton(text="🗑 Удалить товар", callback_data="dellist")],
-        [InlineKeyboardButton(text="📦 Список товаров", callback_data="prolist")],
-        [InlineKeyboardButton(text="📊 Статистика", callback_data="stats")],
-        [InlineKeyboardButton(text="📈 Выручка", callback_data="rev")],
+        [InlineKeyboardButton(text="🗑 Удалить товар", callback_data="dellist"),
+         InlineKeyboardButton(text="📦 Список товаров", callback_data="prolist")],
+        [InlineKeyboardButton(text="📊 Статистика", callback_data="stats"),
+         InlineKeyboardButton(text="📈 Выручка", callback_data="rev")],
     ])
     await m.answer("Панель управления:", reply_markup=kb)
 
 
-# --- Статусы заказов ---
+# --- Заказы: хаб, карточка, поиск, массовые статусы, очистка ---
+def order_card_text(o):
+    oid = o.get("oid", "—")
+    lines = []
+    for it in o.get("items", []):
+        s = f"• {it.get('name', '—')} × {it.get('qty', 1)} — {it.get('price', 0)} ₽"
+        fl = it.get("flavor")
+        if fl:
+            s += f"\n   🎯 {fl}"
+            if is_preorder(fl):
+                s += " (⏳ 4–5 дней)"
+        if it.get("street"):
+            s += f" · 📍 {it['street']}"
+        lines.append(s)
+    its = "\n".join(lines) or "—"
+    pickup = str(o.get("type", "")).startswith("самовывоз")
+    kind = "🏠 Самовывоз" if pickup else "🚚 Доставка"
+    addr = "" if pickup else f"\n🏠 Адрес: {o.get('address', '—')}"
+    tot = o.get("total", 0)
+    dev = o.get("delivery", 0) or 0
+    if pickup:
+        devline = "🏠 Самовывоз: бесплатно"
+    elif dev == 0:
+        devline = "🚚 Доставка: 🎁 бесплатная (приз рулетки)"
+    else:
+        devline = f"🚚 Доставка: {dev} ₽"
+    promo = f"\n🎟 Промокод: {o['promo']}" if o.get("promo") else ""
+    rv = f"\n⭐ Оценка: {o['review']}/5" if o.get("review") else ""
+    return (f"📦 Заказ №{oid}\n"
+            f"{STATUS_ICONS.get(o.get('status', 'новый'), '🆕')} Статус: {o.get('status', 'новый')}\n"
+            f"🕒 {o.get('ts', '—')}\n"
+            f"{kind}{addr}\n\n{its}\n\n"
+            f"💵 Товары: {tot} ₽\n{devline}\n💰 Итого: {tot + dev} ₽{promo}{rv}\n"
+            f"👤 {o.get('name', '—')} (ID: {o.get('user_id', '—')})\n📞 {o.get('phone', '—')}")
+
+
+def order_kb(i, o):
+    oid = o.get("oid", "—")
+    btns = [InlineKeyboardButton(text=f"{STATUS_ICONS[s]} {s}", callback_data=f"ordset:{i}:{n}")
+            for n, s in enumerate(STATUSES)]
+    rows = [btns[k:k + 2] for k in range(0, len(btns), 2)]
+    rows.append([InlineKeyboardButton(text="📞 Телефон", callback_data=f"ordtel:{oid}")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
 @dp.callback_query(F.data == "ords")
-async def ords_list(c: types.CallbackQuery):
+async def ords_hub(c: types.CallbackQuery):
     await c.answer()
     if not orders:
         return await c.message.answer("Заказов пока нет.")
-    kb = InlineKeyboardMarkup(inline_keyboard=[])
+    new_cnt = sum(1 for o in orders if o.get("status", "новый") == "новый")
+    act_cnt = sum(1 for o in orders if o.get("status", "новый") in ("новый", "в сборке", "в пути"))
+    rows = [[InlineKeyboardButton(text="🔍 Найти по номеру", callback_data="ordfind")]]
+    if new_cnt:
+        rows.append([InlineKeyboardButton(text=f"🧰 Все новые → в сборке ({new_cnt})", callback_data="mass:1")])
+    if act_cnt:
+        rows.append([InlineKeyboardButton(text=f"🚚 Все активные → в пути ({act_cnt})", callback_data="mass:2"),
+                     InlineKeyboardButton(text=f"✅ Все активные → выполнен ({act_cnt})", callback_data="mass:3")])
+    rows.append([InlineKeyboardButton(text=f"🗑 Очистить заказы ({len(orders)})", callback_data="ordclr")])
     for i in range(len(orders) - 1, max(-1, len(orders) - 11), -1):
         o = orders[i]
         oid = o.get("oid", "#" + str(i + 1))
-        label = f"{STATUS_ICONS.get(o.get('status', 'новый'), '🆕')} {oid} · {o.get('status', 'новый')} · {o.get('total', 0)} ₽"
-        kb.inline_keyboard.append([InlineKeyboardButton(text=label, callback_data=f"ordst:{i}")])
-    await c.message.answer("🚚 Последние заказы — выбери, чтобы сменить статус:", reply_markup=kb)
+        label = f"{STATUS_ICONS.get(o.get('status', 'новый'), '🆕')} №{oid} · {o.get('total', 0)} ₽"
+        rows.append([InlineKeyboardButton(text=label, callback_data=f"ordst:{i}")])
+    await c.message.answer(
+        "🚚 Заказы — всё в одном месте.\n\nПоследние 10 — тапни по номеру,\n"
+        "чтобы открыть карточку и сменить статус:",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
 
 
 @dp.callback_query(F.data.startswith("ordst:"))
@@ -612,15 +682,144 @@ async def ords_pick(c: types.CallbackQuery):
     if not (0 <= i < len(orders)):
         return await c.answer("Заказ не найден", show_alert=True)
     o = orders[i]
-    oid = o.get("oid", "#" + str(i + 1))
+    await c.message.answer(order_card_text(o) + "\n\nВыбери статус:", reply_markup=order_kb(i, o))
+    await c.answer()
+
+
+@dp.callback_query(F.data == "ordfind")
+async def ordfind_start(c: types.CallbackQuery, state: FSMContext):
+    await state.set_state(FindOrder.wait)
+    await c.message.answer("🔍 Напиши номер заказа цифрами\n(можно только последние — например 300 вместо 1766300):")
+    await c.answer()
+
+
+@dp.message(FindOrder.wait)
+async def ordfind_go(m: types.Message, state: FSMContext):
+    q = (m.text or "").strip().lstrip("#№ ")
+    await state.clear()
+    if not q.isdigit():
+        return await m.answer("Номер состоит из цифр — попробуй ещё раз:\nУправление → Заказы → Найти по номеру.")
+    hits = [(i, o) for i, o in enumerate(orders) if str(o.get("oid", "")).endswith(q)]
+    if not hits:
+        hits = [(i, o) for i, o in enumerate(orders) if q in str(o.get("oid", ""))]
+    if not hits:
+        return await m.answer(f"🔍 Заказ с номером {q} не найден — проверь цифры.")
+    if len(hits) == 1:
+        i, o = hits[0]
+        return await m.answer(order_card_text(o) + "\n\nВыбери статус:", reply_markup=order_kb(i, o))
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=f"{STATUS_ICONS[s]} {s}", callback_data=f"ordset:{i}:{n}")]
-        for n, s in enumerate(STATUSES)])
+        [InlineKeyboardButton(text=f"{STATUS_ICONS.get(o.get('status', 'новый'), '🆕')} №{o.get('oid')} · {o.get('total', 0)} ₽",
+                              callback_data=f"ordst:{i}")]
+        for i, o in hits[:10]])
+    await m.answer(f"🔍 Нашёл {len(hits)} подходящих — уточни:", reply_markup=kb)
+
+
+def mass_targets(step):
+    if step == "1":
+        return [o for o in orders if o.get("status", "новый") == "новый"], "в сборке"
+    if step == "2":
+        return [o for o in orders if o.get("status", "новый") in ("новый", "в сборке")], "в пути"
+    return [o for o in orders if o.get("status", "новый") in ("новый", "в сборке", "в пути")], "выполнен"
+
+
+@dp.callback_query(F.data.startswith("mass:"))
+async def mass_ask(c: types.CallbackQuery):
+    step = c.data.split(":", 1)[1]
+    sel, new = mass_targets(step)
+    if not sel:
+        return await c.answer("Подходящих заказов нет", show_alert=True)
+    oids = ", ".join("№" + str(o.get("oid", "?")) for o in sel[:12])
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=f"✅ Перевести {len(sel)} шт → {new}", callback_data=f"massgo:{step}")],
+        [InlineKeyboardButton(text="❌ Отмена", callback_data="mass:no")]])
     await c.message.answer(
-        f"📦 Заказ {oid}\n🆕 Сейчас: {o.get('status', 'новый')}\n"
-        f"👤 {o.get('name', '—')} (ID: {o.get('user_id', '—')})\n💰 {o.get('total', 0)} ₽\n\nВыбери статус:",
+        f"Перевести {len(sel)} заказов в «{new}»?\n{oids}" +
+        ("\n…и ещё" if len(sel) > 12 else "") +
+        "\n\nКаждому клиенту уйдёт уведомление.", reply_markup=kb)
+    await c.answer()
+
+
+@dp.callback_query(F.data.startswith("massgo:"))
+async def mass_go(c: types.CallbackQuery):
+    step = c.data.split(":", 1)[1]
+    sel, new = mass_targets(step)
+    if not sel:
+        return await c.answer("Подходящих заказов нет", show_alert=True)
+    for o in sel:
+        o["status"] = new
+        if new == "выполнен" and not o.get("done_ts"):
+            o["done_ts"] = time.strftime("%Y-%m-%d %H:%M")
+    save_json(ORDERS_FILE, orders)
+    ok = await push_orders()
+    notified = 0
+    for o in sel:
+        uid = o.get("user_id")
+        if not uid:
+            continue
+        try:
+            if new == "выполнен":
+                kb = InlineKeyboardMarkup(inline_keyboard=[
+                    [InlineKeyboardButton(text="✅ Получил", callback_data=f"got:{o.get('oid')}"),
+                     InlineKeyboardButton(text="⭐ Оставить отзыв", callback_data=f"rvq:{o.get('oid')}")]])
+                await bot.send_message(int(uid),
+                    f"🎉 Заказ №{o.get('oid')} приехал! Забрал?", reply_markup=kb)
+            else:
+                await bot.send_message(int(uid),
+                    f"📦 Заказ №{o.get('oid')}: статус обновлён → {STATUS_ICONS[new]} {new}")
+            notified += 1
+        except Exception:
+            pass
+    try:
+        await c.message.edit_text(
+            f"✅ {len(sel)} заказов → {STATUS_ICONS[new]} {new}\nУведомлений отправлено: {notified}" +
+            ("" if ok else "\n⚠️ Ошибка GitHub — статусы сохранены локально"))
+    except Exception:
+        pass
+    await c.answer("Готово ✅")
+
+
+@dp.callback_query(F.data == "mass:no")
+async def mass_no(c: types.CallbackQuery):
+    try:
+        await c.message.edit_text("❌ Отменено — статусы не менял.")
+    except Exception:
+        pass
+    await c.answer()
+
+
+@dp.callback_query(F.data == "ordclr")
+async def ords_clear_ask(c: types.CallbackQuery):
+    if not orders:
+        return await c.answer("Заказов нет", show_alert=True)
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=f"✅ Да, удалить все {len(orders)}", callback_data="ordclr:yes")],
+        [InlineKeyboardButton(text="❌ Отмена", callback_data="ordclr:no")]])
+    await c.message.answer(
+        f"⚠️ Точно удалить ВСЕ заказы ({len(orders)} шт)?\n"
+        "Вместе с ними обнулятся выручка, топы и статистика — обратно не вернуть.",
         reply_markup=kb)
     await c.answer()
+
+
+@dp.callback_query(F.data.startswith("ordclr:"))
+async def ords_clear_go(c: types.CallbackQuery):
+    act = c.data.split(":", 1)[1]
+    if act != "yes":
+        try:
+            await c.message.edit_text("❌ Отменено — заказы на месте.")
+        except Exception:
+            pass
+        return await c.answer()
+    n = len(orders)
+    orders.clear()
+    save_json(ORDERS_FILE, orders)
+    ok = await push_orders()
+    try:
+        await c.message.edit_text(f"🗑 Удалено заказов: {n}" +
+                                  ("" if ok else "\n⚠️ Ошибка GitHub — удалено локально"))
+    except Exception:
+        pass
+    await c.answer("Удалено")
 
 
 @dp.callback_query(F.data.startswith("ordset:"))
@@ -743,8 +942,13 @@ async def add_flavors_input(m: types.Message, state: FSMContext):
         return await m.answer("Не понял. Вкусы через запятую, «предзаказ» или «-» без вкусов.")
     await state.update_data(flavors=fl)
     await state.set_state(AddProduct.stock)
-    await m.answer("🔢 Сколько каждого вкуса на этой точке?\n"
-                   "Одно число (например 3)\nили по-отдельности: Манго=2, Лёд=4")
+    if fl == ["Предзаказ 4–5 дней"]:
+        await m.answer("🔢 Предзаказ: количество можно поставить 0 —\n"
+                       "заказывать такой товар всё равно можно, он приедет через 4–5 дней.\n"
+                       "Введи число (например 0 или 10):")
+    else:
+        await m.answer("🔢 Сколько каждого вкуса на этой точке?\n"
+                       "Одно число (например 3)\nили по-отдельности: Манго=2, Лёд=4")
 
 
 @dp.message(AddProduct.stock)
@@ -919,7 +1123,10 @@ async def prolist(c: types.CallbackQuery):
             for f in p["flavors"]:
                 per = ", ".join(f"{st} ×{fl_stock(f, st)}"
                                 for st in p.get("streets", []) if fl_stock(f, st) > 0)
-                fl.append(f"{f['name']}: {per or 'нет'}")
+                if is_preorder(f["name"]):
+                    fl.append(f"{f['name']}: ⏳ под заказ (4–5 дней)")
+                else:
+                    fl.append(f"{f['name']}: {per or 'нет'}")
             s += "\n   🎯 " + "; ".join(fl)
         lines.append(s)
     await c.message.answer(f"📦 Всего товаров: {len(products)}\n\n" + "\n".join(lines))
@@ -1040,6 +1247,9 @@ async def ord_acc(c: types.CallbackQuery):
             continue
         f = next((x for x in p.get("flavors", []) if x.get("name") == (it.get("flavor") or "")), None)
         if not f:
+            continue
+        if is_preorder(it.get("flavor")):
+            dec_lines.append(f"• {p['name']} · {it.get('flavor')} — ⏳ предзаказ, остатки не трогаем")
             continue
         d = f.setdefault("stock", {})
         st = str(it.get("street") or "")
