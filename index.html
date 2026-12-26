@@ -25,6 +25,45 @@
 .cpbtn:hover{color:var(--text);border-color:var(--muted)}
 .lowb{font-size:10.5px;font-weight:800;color:#fbbf24;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);padding:4px 8px;border-radius:8px;margin-top:4px;display:inline-block}
 .skcard{animation:sk-fade .3s ease}.sk{position:relative;overflow:hidden;border-radius:8px;background:linear-gradient(100deg,rgba(128,128,128,.12) 40%,rgba(128,128,128,.25) 50%,rgba(128,128,128,.12) 60%);background-size:200% 100%;animation:sk-skel 1.2s linear infinite}.sk-img{aspect-ratio:1/.9;border-radius:14px;margin-bottom:10px}.sk-l1{height:10px;width:40%;margin-bottom:8px}.sk-l2{height:12px;width:85%;margin-bottom:8px}.sk-l3{height:12px;width:55%}@keyframes sk-skel{to{background-position:-200% 0}}@keyframes sk-fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.lowp{font-size:10.5px;font-weight:700;color:#fbbf24;margin-top:4px}.bump{animation:badge-bump .35s ease}@keyframes badge-bump{40%{transform:scale(1.25)}}.sh-simttl{font-weight:800;font-size:13px;margin:16px 0 6px}.simrow{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none}.simrow::-webkit-scrollbar{display:none}.simc{flex:0 0 auto;width:106px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:left}.simc img{width:100%;aspect-ratio:1/.8;object-fit:cover;border-radius:8px;margin-bottom:6px}.simc .n{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.simc .p{font-size:11px;color:var(--muted);margin-top:2px}</style>
+<style id="lp-design">
+/* ===== LIBIRNY LP — AURORA NEON ===== */
+html{background:#08040f!important}
+body{background:transparent!important}
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;border-radius:50%;filter:blur(110px);opacity:.5}
+.aurora i:nth-child(1){width:46vmax;height:46vmax;left:-14vmax;top:-12vmax;background:radial-gradient(circle,var(--acc),transparent 65%);animation:aurA 26s ease-in-out infinite alternate}
+.aurora i:nth-child(2){width:40vmax;height:40vmax;right:-16vmax;top:6vmax;background:radial-gradient(circle,var(--acc2),transparent 65%);animation:aurB 32s ease-in-out infinite alternate}
+.aurora i:nth-child(3){width:44vmax;height:44vmax;left:-10vmax;bottom:-18vmax;background:radial-gradient(circle,var(--acc),transparent 65%);animation:aurA 38s ease-in-out infinite alternate-reverse}
+.aurora i:nth-child(4){width:30vmax;height:30vmax;right:-8vmax;bottom:-8vmax;background:radial-gradient(circle,var(--acc3,var(--acc2)),transparent 65%);animation:aurB 29s ease-in-out infinite alternate-reverse}
+@keyframes aurA{from{transform:translate(0,0) scale(1)}to{transform:translate(9vmax,6vmax) scale(1.15)}}
+@keyframes aurB{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-8vmax,-5vmax) scale(.95)}}
+
+header{background:rgba(10,6,24,.62)!important;backdrop-filter:blur(20px)!important;-webkit-backdrop-filter:blur(20px)!important;border-bottom:1px solid rgba(139,92,246,.2)!important}
+header h1{background:linear-gradient(92deg,#a78bfa,#e879f9 55%,#67e8f9)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;animation:lpglow 3.4s ease-in-out infinite}
+@keyframes lpglow{0%,100%{filter:drop-shadow(0 0 4px rgba(168,85,247,.7))}50%{filter:drop-shadow(0 0 12px rgba(232,121,249,.85))}}
+.hero{backdrop-filter:blur(10px);border-color:rgba(139,92,246,.25)!important;box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 0 40px rgba(124,58,237,.07)!important}
+
+nav{background:rgba(12,7,26,.72)!important;box-shadow:0 14px 44px rgba(0,0,0,.6),0 0 26px rgba(124,58,237,.18)!important;border-color:rgba(139,92,246,.25)!important}
+nav div.on .ic{filter:drop-shadow(0 0 7px rgba(217,70,239,.9))}
+
+.pc{background:linear-gradient(178deg,rgba(30,18,58,.72),rgba(16,9,34,.86))!important;border:1px solid rgba(139,92,246,.22)!important;border-radius:22px!important;box-shadow:0 10px 30px rgba(0,0,0,.45)!important;transition:transform .28s ease,box-shadow .28s ease,border-color .28s!important;animation:pcin .5s cubic-bezier(.2,.9,.3,1.2) both}
+.pc:hover{transform:translateY(-5px)!important;border-color:rgba(168,85,247,.55)!important;box-shadow:0 18px 44px rgba(124,58,237,.35)!important}
+@keyframes pcin{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+
+.cta{box-shadow:0 10px 30px var(--glow),0 0 0 1px rgba(255,255,255,.06) inset!important;transition:transform .18s,box-shadow .28s!important}
+.cta:active{transform:scale(.96)!important;box-shadow:0 5px 16px var(--glow)!important}
+.add{background:linear-gradient(135deg,var(--acc),var(--acc2))!important;color:#fff!important;border-radius:13px!important;box-shadow:0 4px 14px rgba(124,58,237,.4)}
+.chip.on{box-shadow:0 4px 16px rgba(124,58,237,.4)!important;border-color:transparent!important}
+.toast{background:rgba(14,8,30,.88)!important;backdrop-filter:blur(14px)!important;border-color:rgba(139,92,246,.35)!important}
+.f:focus{box-shadow:0 0 0 3px rgba(124,58,237,.28)!important;border-color:var(--acc)!important}
+h2.sec::after{content:'';display:block;width:44px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--acc),var(--acc2));margin-top:6px}
+
+.ord-neon{animation:ordpulse 2.8s ease-in-out infinite}
+@keyframes ordpulse{0%,100%{box-shadow:0 0 0 rgba(124,58,237,0),0 12px 34px rgba(0,0,0,.4)}50%{box-shadow:0 0 26px rgba(124,58,237,.35),0 12px 34px rgba(0,0,0,.4)}}
+.ord-canceled{border-color:rgba(248,113,113,.5)!important;background:linear-gradient(178deg,rgba(58,18,28,.7),rgba(20,8,16,.85))!important;animation:none!important}
+.ord-done{border-color:rgba(52,211,153,.55)!important;background:linear-gradient(178deg,rgba(12,46,32,.7),rgba(8,20,14,.85))!important;animation:none!important}
+@media (prefers-reduced-motion: reduce){.pc,.aurora i,header h1,.ord-neon{animation:none!important}}
+</style>
 </head>
 <body>
 <div id="splash">
@@ -180,11 +219,24 @@ const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : 
 if (!tg) { document.getElementById('warn').style.display = 'block'; }
 else { tg.ready(); tg.expand(); try{ tg.setHeaderColor && tg.setHeaderColor('#070312'); }catch(e){} }
 
+function escName(s){ return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function tgUser(){ try{ return (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null; }catch(e){ return null; } }
+function applyGreeting(){
+  try{
+    const u = tgUser();
+    if(!u) return false;
+    const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || '';
+    if(!name) return false;
+    document.getElementById('hero-title').innerHTML = 'Рады видеть, '+escName(name)+'<br><span>уже здесь</span>';
+    document.getElementById('greet').textContent = 'Привет, '+name+' · 18+';
+    return true;
+  }catch(e){ return false; }
+}
 (function(){
-  const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-  if(u && u.first_name){
-    document.getElementById('hero-title').innerHTML = 'Рады видеть, '+u.first_name+'<br><span>уже здесь</span>';
-    document.getElementById('greet').textContent = 'Привет, '+u.first_name+' · 18+';
+  if(!applyGreeting()){
+    setTimeout(applyGreeting, 700);
+    setTimeout(applyGreeting, 2000);
+    setTimeout(applyGreeting, 4000);
   }
 })();
 
@@ -494,10 +546,8 @@ async function loadStatuses(){
   renderOrders(); renderTopOrders(); updateTourGate(); setTimeout(maybeAutoTour,1000);
   if(document.getElementById('v-cart').classList.contains('on')) renderCart();
 }
-window.__lastOrd=load("lastord",null);
 const __oldLoadStatuses=loadStatuses;
 loadStatuses=async function(){ await __oldLoadStatuses();
-  if(SRV_ORDERS&&SRV_ORDERS.length){ window.__lastOrd=SRV_ORDERS[SRV_ORDERS.length-1]; save("lastord",window.__lastOrd); }
   try{
     const snap=JSON.stringify(STATUSES);
     if(window.__stSnap&&window.__stSnap!==snap){
@@ -515,7 +565,6 @@ function renderOrders(){
 }
 function esc(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function stIcon(st){
-  if(st==='отменён') return '🚫';
   if(st==='в сборке') return '🧾';
   if(st==='едет') return '🚚';
   if(st==='доставлен') return '✅';
@@ -554,37 +603,31 @@ function renderOrdersInto(box){
 function renderTopOrders(){
   const box=document.getElementById('top-orders');
   if(!box) return;
-  const all=(SRV_ORDERS&&SRV_ORDERS.length)?SRV_ORDERS:((window.__lastOrd?[window.__lastOrd]:[]));
-  if(!all.length){ box.innerHTML=''; return; }
-  const stOf=o=>siteStatus(o.status);
-  const act=all.filter(o=>['оформлен','в сборке','едет'].includes(stOf(o))).slice(-3).reverse();
-  const shown=act.length?act[0]:all[all.length-1];
-  const oid=String(shown.oid||shown.id||'');
-  const st=stOf(shown);
-  const items=(shown.items||[]).map(x=>x.name).join(', ')||'Заказ';
-  const sum=fmt((shown.total||0)+(shown.delivery||0))+' ₽';
-  const actHead='<div class="ord-neon"><div class="t1">📦 Мой заказ · #'+esc(oid)+'</div>'+
-    '<div class="t2">'+stIcon(st)+' <span class="st">'+st+'</span></div>'+
-    '<div class="subline">'+esc(items)+' · '+sum+'</div>'+
-    '<div style="font-size:11px;color:var(--muted);margin-top:4px">🕒 Оформлен: '+esc(shown.ts||shown.date||'—')+'</div>';
-  if(act.length){
-    const sub=st==='оформлен'?'Менеджер скоро свяжется':(st==='в сборке'?'Собираем твоё':'Заказ уже едет к тебе');
-    const canCancel=st!=='едет';
-    box.innerHTML=actHead+
-      '<div style="font-size:11px;color:var(--muted);margin-top:2px">'+sub+'</div>'+
-      '<button class="cbtn"'+(canCancel?'':' disabled')+' onclick="'+(canCancel?"cancelOrder('"+oid+"')":'')+'">✕ Отменить заказ</button>'+
-      (act.length>1?'<div style="font-size:10.5px;color:var(--muted);margin-top:8px">Ещё активных заказов: '+(act.length-1)+'</div>':'')+
-      '</div>';
-  } else if(st==='отменён'){
-    box.innerHTML=actHead.replace('class="ord-neon"','class="ord-neon" style="border-color:#ff5b7a;box-shadow:0 0 22px rgba(255,91,122,.25)"')+
-      '<div style="font-size:11.5px;color:#ff8fa3;margin-top:2px">Заказ отменён — можно спокойно собрать новый 🛒</div>'+
-      '<button class="cbtn" onclick="repeatOrder(\''+oid+'\')">🔁 Собрать заново</button></div>';
+  try{
+  let last=null;
+  if(SRV_ORDERS.length){
+    last=SRV_ORDERS[SRV_ORDERS.length-1];
+    try{ save('last_order', {oid:String(last.oid||last.id||''), status:last.status, items:last.items||[], total:last.total||0, delivery:last.delivery||0, ts:last.ts||last.date||''}); }catch(e){}
   } else {
-    box.innerHTML=actHead.replace('class="ord-neon"','class="ord-neon" style="border-color:#39d98a;box-shadow:0 0 22px rgba(57,217,138,.22)"')+
-      '<div class="t2"><span class="st" style="color:#6ee7b7">✅ получен</span></div>'+
-      '<div style="font-size:11.5px;color:#6ee7b7;margin-top:2px">Спасибо! Понравилось — жми «Повторить» 🎁</div>'+
-      '<button class="cbtn" onclick="repeatOrder(\''+oid+'\')">🔁 Повторить заказ</button></div>';
+    last=load('last_order',null);
   }
+  if(!last){ box.innerHTML=''; return; }
+  const oid=String(last.oid||last.id||'');
+  const st=siteStatus(last.status);
+  const items=(last.items||[]).map(x=>x.name).join(', ')||'Заказ';
+  let sub='', btn='', cls='ord-neon';
+  if(st==='оформлен'){ sub='Менеджер скоро свяжется'; btn='<button class="cbtn" onclick="cancelOrder(\''+oid+'\')">✕ Отменить заказ</button>'; }
+  else if(st==='в сборке'){ sub='Собираем твоё'; btn='<button class="cbtn" onclick="cancelOrder(\''+oid+'\')">✕ Отменить заказ</button>'; }
+  else if(st==='едет'){ sub='Заказ уже едет к тебе'; }
+  else if(st==='отменён'){ sub='Заказ отменён — можно спокойно собрать новый'; cls='ord-neon ord-canceled'; btn='<button class="cbtn" onclick="repeatOrder(\''+oid+'\')">🔁 Собрать заново</button>'; }
+  else if(st==='доставлен'){ sub='Заказ получен — спасибо! 💜'; cls='ord-neon ord-done'; btn='<button class="cbtn" onclick="repeatOrder(\''+oid+'\')">🔁 Повторить заказ</button>'; }
+  box.innerHTML='<div class="'+cls+'"><div class="t1">📦 Мой заказ · #'+esc(oid)+'</div>'+
+    '<div class="t2">'+stIcon(st)+' <span class="st">'+st+'</span></div>'+
+    '<div class="subline">'+esc(items)+' · '+fmt((last.total||0)+(last.delivery||0))+' ₽</div>'+
+    '<div style="font-size:11px;color:var(--muted);margin-top:4px">🕒 '+esc(last.ts||last.date||'—')+'</div>'+
+    (sub?'<div style="font-size:11px;color:var(--muted);margin-top:2px">'+sub+'</div>':'')+
+    btn+'</div>';
+  }catch(e){ box.innerHTML=''; }
 }
 function cancelOrder(oid){
   if(!tg||!tg.sendData){ toast('Открой магазин через кнопку бота 🙂'); return; }
@@ -597,8 +640,7 @@ function cancelOrder(oid){
 }
 
 function repeatOrder(oid){
-  const byId=x=>String(x.oid||x.id||'')===String(oid);
-  const o=SRV_ORDERS.find(byId)||(window.__lastOrd&&byId(window.__lastOrd)?window.__lastOrd:null);
+  const o=SRV_ORDERS.find(x=>String(x.oid||x.id||'')===oid);
   if(!o){ toast('Заказ не найден'); return; }
   let added=0; const missed=[];
   (o.items||[]).forEach(x=>{
@@ -1222,7 +1264,6 @@ function renderCart(){
   if(!entries.length){
     el.innerHTML='<div class="ghost"><span class="big">🛒</span>Корзина пуста<br>Загляни в каталог — там интересно'+
       '<br><br><button class="cta" style="max-width:230px" onclick="go(\'cat\')">Перейти в каталог</button></div>';
-    var cb=document.getElementById('cartbar'); if(cb) cb.style.display='none';
     return;
   }
   const rows=entries.map(e=>{
@@ -1279,14 +1320,7 @@ function renderCart(){
     '<button class="cta" onclick="submitOrder()">Оформить заказ</button>'+
     '<button class="clear-btn" onclick="clearCart()">Очистить корзину</button></div>';
   if(orderType==='delivery'&&load('faddress','')) recalcDelivery();
-  var cb=document.getElementById('cartbar');
-  if(cb){
-    var cnt=entries.reduce((a,e)=>a+e.q,0);
-    if(entries.length){
-      cb.style.display='flex';
-      cb.innerHTML='<div class="cb-t"><b>'+fmt(cartTotal()+deliveryPrice())+' \u20bd</b><small>'+cnt+' \u0448\u0442 \u00b7 '+(orderType==='pickup'?'\u0441\u0430\u043c\u043e\u0432\u044b\u0432\u043e\u0437':'\u0434\u043e\u0441\u0442\u0430\u0432\u043a\u0430')+'</small></div><button class="cta" onclick="submitOrder()">\u041e\u0444\u043e\u0440\u043c\u0438\u0442\u044c</button>';
-    } else cb.style.display='none';
-  }
+  updateFloatBar();
 }
 
 function submitOrder(){
@@ -1364,10 +1398,10 @@ function go(p){
     if(n) n.classList.toggle('on',id===p);
   });
   window.scrollTo(0,0);
-  var cb=document.getElementById('cartbar');
-  if(cb) cb.style.display=(p==='cart'?'flex':'none');
-  if(p==='cart') renderCart();
-  if(p==='info'||p==='cat') loadStatuses();
+  if(p==='cat') renderTopOrders();
+  if(p==='cart'){ renderCart(); updateFloatBar(); }
+  if(p==='info') loadStatuses();
+  if(p!=='cart') updateFloatBar();
   if(p==='admin'&&adminAuthed) renderAdmin();
 }
 let toastTimer;
@@ -1559,9 +1593,7 @@ function saveStocks(){
   }
 })();
 </script>
-<div id="cartbar" style="display:none"></div>
 <div id="tour" style="display:none">
-  <div id="tour-hole"></div>
   <div id="tour-card">
     <div id="tour-t"></div>
     <div id="tour-d"></div>
@@ -1574,7 +1606,6 @@ function saveStocks(){
 </div>
 <style>
 #tour{position:fixed;inset:0;z-index:9999;background:transparent;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
-#tour-hole{position:fixed;z-index:9998;display:none;pointer-events:none;box-shadow:0 0 0 9999px rgba(4,1,12,.78);outline:3px solid var(--acc);outline-offset:5px;border-radius:14px;transition:top .3s,left .3s,width .3s,height .3s}
 #tour-card{position:relative;z-index:10001;pointer-events:auto;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--acc);border-radius:18px;padding:18px 18px 14px;max-width:420px;width:calc(100% - 32px);margin:0 16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 #tour-t{font-weight:700;font-size:17px;color:var(--text);margin-bottom:8px}
 #tour-d{font-size:14px;line-height:1.5;color:var(--muted)}
@@ -1584,12 +1615,7 @@ function saveStocks(){
 .trow{display:flex;gap:10px}
 .tskip{flex:1;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:10px;font-size:14px;cursor:pointer}
 .tnext{flex:2;background:linear-gradient(135deg,var(--acc),var(--acc2));border:none;color:var(--text);border-radius:12px;padding:10px;font-size:14px;font-weight:700;cursor:pointer}
-.tour-hl{position:relative;z-index:10000;outline:3px solid var(--acc);outline-offset:4px;border-radius:14px}
-#cartbar{position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:38;display:none;align-items:center;gap:10px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--acc);border-radius:16px;padding:10px 14px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
-#cartbar .cb-t{flex:1;min-width:0}
-#cartbar .cb-t b{font-size:15px}
-#cartbar .cb-t small{display:block;font-size:11px;color:var(--muted)}
-#cartbar .cta{flex:none;padding:11px 16px;font-size:13.5px;margin:0}
+#tour-hole{position:fixed;z-index:9998;border-radius:18px;border:2.5px solid var(--acc);box-shadow:0 0 0 200vmax rgba(4,1,12,.78),0 0 24px rgba(124,58,237,.65);pointer-events:none;transition:left .3s ease,top .3s ease,width .3s ease,height .3s ease;display:none}
 </style>
 <script>
 let tourStep=0;
@@ -1605,24 +1631,9 @@ function tourSteps(){return[
  {go:'info',t:'💜 Всё, ты готов!',d:'Заказы — только через бота, корзина и избранное сохраняются сами. Если что-то непонятно — «💬 Поддержка» в боте. Хорошего шопинга!'}
 ];}
 function tourCleanup(){
-  document.querySelectorAll('.tour-hl').forEach(function(e){e.classList.remove('tour-hl');});
-  var h=document.getElementById('tour-hole'); if(h) h.style.display='none';
+  var h=document.getElementById('tour-hole');
+  if(h) h.style.display='none';
 }
-function tourSpot(el){
-  var h=document.getElementById('tour-hole'); if(!h) return;
-  if(!el){ h.style.display='block'; h.style.top='0'; h.style.left='0'; h.style.width='100%'; h.style.height='100%'; h.style.outline='none'; h.style.borderRadius='0'; return; }
-  var r=el.getBoundingClientRect(), p=9;
-  h.style.display='block'; h.style.outline='3px solid var(--acc)'; h.style.borderRadius='14px';
-  h.style.top=(r.top-p)+'px'; h.style.left=(r.left-p)+'px';
-  h.style.width=(r.width+p*2)+'px'; h.style.height=(r.height+p*2)+'px';
-}
-function tourRepos(){
-  if(document.getElementById('tour').style.display!=='flex') return;
-  var s=tourSteps()[tourStep]; if(!s||!s.sel) return;
-  tourSpot(document.querySelector(s.sel));
-}
-window.addEventListener('scroll',tourRepos,{passive:true});
-window.addEventListener('resize',tourRepos);
 function tourEnd(){
   save('tour_done',true); tourStep=0;
   var ov=document.getElementById('tour'); if(ov) ov.style.display='none';
@@ -1644,16 +1655,69 @@ function tourShow(n){
   document.getElementById('tour-next').textContent=(n===st.length-1)?'Готово 🎉':'Дальше →';
   var el=s.sel?document.querySelector(s.sel):null;
   if(el){
-    try{ el.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){ el.scrollIntoView(); }
-    setTimeout(tourRepos,420);
-    setTimeout(tourRepos,900);
+    ov.style.background='transparent';
+    tourHole(el);
   } else {
-    tourSpot(null);
+    ov.style.background='rgba(4,1,12,.8)';
+    var hole=document.getElementById('tour-hole'); if(hole) hole.style.display='none';
     window.scrollTo({top:0,behavior:'smooth'});
   }
 }
+function tourHole(el){
+  var h=document.getElementById('tour-hole');
+  if(!h||!el){ if(h) h.style.display='none'; return; }
+  try{ el.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){ try{ el.scrollIntoView(); }catch(e2){} }
+  setTimeout(function(){
+    try{
+      var r=el.getBoundingClientRect();
+      h.style.display='block';
+      h.style.left=(r.left-8)+'px';
+      h.style.top=(r.top-8)+'px';
+      h.style.width=(r.width+16)+'px';
+      h.style.height=(r.height+16)+'px';
+    }catch(e){ h.style.display='none'; }
+  }, 320);
+}
 function tourNext(){ tourShow(tourStep+1); }
 function startTour(){ tourShow(0); }
+</script>
+<div class="aurora" id="aurora"><i></i><i></i><i></i><i></i></div>
+<div id="tour-hole"></div>
+<div id="float-cart">
+  <div class="fc-l"><span class="fc-sum" id="fc-sum">0 ₽</span><span class="fc-qty" id="fc-qty"></span></div>
+  <button class="fc-btn" onclick="event.stopPropagation();submitOrder()">Оформить</button>
+</div>
+<style>
+#float-cart{position:fixed;left:50%;transform:translateX(-50%) translateY(90px);bottom:calc(74px + env(safe-area-inset-bottom));z-index:39;width:calc(100% - 24px);max-width:404px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 16px;border-radius:18px;background:rgba(14,8,30,.82);backdrop-filter:blur(16px);border:1px solid var(--acc);box-shadow:0 10px 34px rgba(0,0,0,.55),0 0 22px rgba(124,58,237,.25);opacity:0;pointer-events:none;transition:transform .3s,opacity .3s;cursor:pointer}
+#float-cart.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+.fc-sum{font-weight:800;font-size:15px;color:var(--text)}
+.fc-qty{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+.fc-btn{background:linear-gradient(135deg,var(--acc),var(--acc2));border:none;color:var(--on);font-weight:800;font-size:13.5px;padding:11px 22px;border-radius:14px;cursor:pointer;box-shadow:0 6px 18px var(--glow)}
+</style>
+<script>
+function updateFloatBar(){
+  var fb=document.getElementById('float-cart');
+  if(!fb) return;
+  try{
+    var isCart=document.getElementById('v-cart').classList.contains('on');
+    var entries=cartEntries().filter(function(e){ return ITEMS.some(function(x){ return x.code===e.code; }); });
+    if(!isCart||!entries.length){ fb.classList.remove('show'); return; }
+    var q=entries.reduce(function(a,e){ return a+e.q; },0);
+    var t=cartTotal();
+    try{ t+=(deliveryPrice()||0); }catch(e){}
+    document.getElementById('fc-sum').textContent=fmt(t)+' ₽';
+    document.getElementById('fc-qty').textContent=q+' шт · к оплате';
+    fb.classList.add('show');
+  }catch(e){ fb.classList.remove('show'); }
+}
+window.addEventListener('scroll',function(){
+  if(tourStep>0){ var s=tourSteps()[tourStep]; if(s&&s.sel){ var el=document.querySelector(s.sel); if(el) tourHole(el); } }
+  updateFloatBar();
+},{passive:true});
+window.addEventListener('resize',function(){
+  if(tourStep>0){ var s=tourSteps()[tourStep]; if(s&&s.sel){ var el=document.querySelector(s.sel); if(el) tourHole(el); } }
+  updateFloatBar();
+});
 </script>
 </body>
 </html>
