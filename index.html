@@ -1203,6 +1203,7 @@ function renderCart(){
   if(!entries.length){
     el.innerHTML='<div class="ghost"><span class="big">🛒</span>Корзина пуста<br>Загляни в каталог — там интересно'+
       '<br><br><button class="cta" style="max-width:230px" onclick="go(\'cat\')">Перейти в каталог</button></div>';
+    var cb=document.getElementById('cartbar'); if(cb) cb.style.display='none';
     return;
   }
   const rows=entries.map(e=>{
@@ -1259,6 +1260,14 @@ function renderCart(){
     '<button class="cta" onclick="submitOrder()">Оформить заказ</button>'+
     '<button class="clear-btn" onclick="clearCart()">Очистить корзину</button></div>';
   if(orderType==='delivery'&&load('faddress','')) recalcDelivery();
+  var cb=document.getElementById('cartbar');
+  if(cb){
+    var cnt=entries.reduce((a,e)=>a+e.q,0);
+    if(entries.length){
+      cb.style.display='flex';
+      cb.innerHTML='<div class="cb-t"><b>'+fmt(cartTotal()+deliveryPrice())+' \u20bd</b><small>'+cnt+' \u0448\u0442 \u00b7 '+(orderType==='pickup'?'\u0441\u0430\u043c\u043e\u0432\u044b\u0432\u043e\u0437':'\u0434\u043e\u0441\u0442\u0430\u0432\u043a\u0430')+'</small></div><button class="cta" onclick="submitOrder()">\u041e\u0444\u043e\u0440\u043c\u0438\u0442\u044c</button>';
+    } else cb.style.display='none';
+  }
 }
 
 function submitOrder(){
@@ -1336,6 +1345,8 @@ function go(p){
     if(n) n.classList.toggle('on',id===p);
   });
   window.scrollTo(0,0);
+  var cb=document.getElementById('cartbar');
+  if(cb) cb.style.display=(p==='cart'?'flex':'none');
   if(p==='cart') renderCart();
   if(p==='info') loadStatuses();
   if(p==='admin'&&adminAuthed) renderAdmin();
@@ -1529,7 +1540,9 @@ function saveStocks(){
   }
 })();
 </script>
+<div id="cartbar" style="display:none"></div>
 <div id="tour" style="display:none">
+  <div id="tour-hole"></div>
   <div id="tour-card">
     <div id="tour-t"></div>
     <div id="tour-d"></div>
@@ -1541,8 +1554,9 @@ function saveStocks(){
   </div>
 </div>
 <style>
-#tour{position:fixed;inset:0;z-index:9999;background:rgba(4,1,12,.8);display:flex;align-items:flex-end;justify-content:center;transition:background .3s}
-#tour-card{position:relative;z-index:10001;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--acc);border-radius:18px;padding:18px 18px 14px;max-width:420px;width:calc(100% - 32px);margin:0 16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#tour{position:fixed;inset:0;z-index:9999;background:transparent;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+#tour-hole{position:fixed;z-index:9998;display:none;pointer-events:none;box-shadow:0 0 0 9999px rgba(4,1,12,.78);outline:3px solid var(--acc);outline-offset:5px;border-radius:14px;transition:top .3s,left .3s,width .3s,height .3s}
+#tour-card{position:relative;z-index:10001;pointer-events:auto;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--acc);border-radius:18px;padding:18px 18px 14px;max-width:420px;width:calc(100% - 32px);margin:0 16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 #tour-t{font-weight:700;font-size:17px;color:var(--text);margin-bottom:8px}
 #tour-d{font-size:14px;line-height:1.5;color:var(--muted)}
 #tour-dots{display:flex;gap:6px;margin:12px 0 10px}
@@ -1552,6 +1566,11 @@ function saveStocks(){
 .tskip{flex:1;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:10px;font-size:14px;cursor:pointer}
 .tnext{flex:2;background:linear-gradient(135deg,var(--acc),var(--acc2));border:none;color:var(--text);border-radius:12px;padding:10px;font-size:14px;font-weight:700;cursor:pointer}
 .tour-hl{position:relative;z-index:10000;outline:3px solid var(--acc);outline-offset:4px;border-radius:14px}
+#cartbar{position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:38;display:none;align-items:center;gap:10px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--acc);border-radius:16px;padding:10px 14px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+#cartbar .cb-t{flex:1;min-width:0}
+#cartbar .cb-t b{font-size:15px}
+#cartbar .cb-t small{display:block;font-size:11px;color:var(--muted)}
+#cartbar .cta{flex:none;padding:11px 16px;font-size:13.5px;margin:0}
 </style>
 <script>
 let tourStep=0;
@@ -1568,7 +1587,23 @@ function tourSteps(){return[
 ];}
 function tourCleanup(){
   document.querySelectorAll('.tour-hl').forEach(function(e){e.classList.remove('tour-hl');});
+  var h=document.getElementById('tour-hole'); if(h) h.style.display='none';
 }
+function tourSpot(el){
+  var h=document.getElementById('tour-hole'); if(!h) return;
+  if(!el){ h.style.display='block'; h.style.top='0'; h.style.left='0'; h.style.width='100%'; h.style.height='100%'; h.style.outline='none'; h.style.borderRadius='0'; return; }
+  var r=el.getBoundingClientRect(), p=9;
+  h.style.display='block'; h.style.outline='3px solid var(--acc)'; h.style.borderRadius='14px';
+  h.style.top=(r.top-p)+'px'; h.style.left=(r.left-p)+'px';
+  h.style.width=(r.width+p*2)+'px'; h.style.height=(r.height+p*2)+'px';
+}
+function tourRepos(){
+  if(document.getElementById('tour').style.display!=='flex') return;
+  var s=tourSteps()[tourStep]; if(!s||!s.sel) return;
+  tourSpot(document.querySelector(s.sel));
+}
+window.addEventListener('scroll',tourRepos,{passive:true});
+window.addEventListener('resize',tourRepos);
 function tourEnd(){
   save('tour_done',true); tourStep=0;
   var ov=document.getElementById('tour'); if(ov) ov.style.display='none';
@@ -1590,11 +1625,11 @@ function tourShow(n){
   document.getElementById('tour-next').textContent=(n===st.length-1)?'Готово 🎉':'Дальше →';
   var el=s.sel?document.querySelector(s.sel):null;
   if(el){
-    ov.style.background='rgba(4,1,12,.45)';
-    el.classList.add('tour-hl');
     try{ el.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){ el.scrollIntoView(); }
+    setTimeout(tourRepos,420);
+    setTimeout(tourRepos,900);
   } else {
-    ov.style.background='rgba(4,1,12,.8)';
+    tourSpot(null);
     window.scrollTo({top:0,behavior:'smooth'});
   }
 }
