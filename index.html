@@ -122,6 +122,7 @@
       <li>🎰 За каждую жижу — 2 прокрутки рулетки. Скидки применяются в корзине автоматически, одноразово.</li>
       <li>Оплата обсуждается лично при подтверждении заказа.</li>
     </ul>
+      <button class="cta" id="tour-btn" style="margin-top:12px;width:100%" onclick="startTour(true)">🎓 Как тут всё устроено — короткое обучение</button>
   </div>
   <div class="icard"><h3>📜 Мои заказы</h3><div id="orders-box"></div></div>
 </section>
@@ -203,7 +204,7 @@ function userName(){
   return u ? (u.first_name+' '+(u.last_name||'')+' (ID '+u.id+')') : 'гость (браузер)';
 }
 
-let ITEMS=[], STREETS=[], curStreet=null, curCat='Все', curSort='new', curAvail='';
+let ITEMS=[], STREETS=[], curStreet=null, curCat='Все', curSort='new', curAvail='now';
 let cart=load('cart',{}), favs=load('favs',[]), recent=load('recent',[]), orders=load('orders',[]);
 let shItem=null, shCount=1, shFlavor=null, shStreet=null;
 let BANNER=null, REVIEWS={}, SRV_ORDERS=[];
@@ -230,6 +231,7 @@ const SHOPS=[
 /* ============ АДМИН-ПАНЕЛЬ ============ */
 const ADMIN_LOGIN='Сергей 2.0', ADMIN_PASS='122665098';
 const UPDATES=[
+ {v:'1.5',date:'26.12.2026',t:'Обучение для новичков при первом входе (перезапуск — в «Инфо»). Каталог: два раздела — 🟢 сейчас есть (Чоппа × Российская) и ⏳ доставка 4–5 дней (жижи, подики, расходники, шайбы). В боте панель управления теперь одно редактируемое сообщение.'},
  {v:'1.4',date:'18.12.2026',t:'Плакат «Сейчас в моде» на главной (меняется файлом banner.json). Каталог разделён: 🟢 сейчас есть и ⏳ доставка 4–5 дней. Точки объединены: Российская × Чопа.'},
  {v:'1.3',date:'26.11.2026',t:'Админ-панель на сайте: статистика посещений и действий, журнал активности, смена цен. Прокрутки больше не пропадают — счётчик живёт на устройстве.'},
  {v:'1.2',date:'25.11.2026',t:'Прокрутки за жижи в заказах, скидки применяются в корзине автоматически.'},
@@ -367,7 +369,12 @@ function fStockSum(f){ if(f.stock) return Object.values(f.stock).reduce((a,b)=>a
 function itemStreets(p){ const ps=pStreets(p); if(hasFlavors(p)) return ps.filter(st=>p.flavors.some(f=>fStockAt(p,f,st)>0)); return ps; }
 function liveFlavors(p){ if(!hasFlavors(p)) return []; return p.flavors.filter(f=>fStockSum(f)>0); }
 function inStock(p){ return !hasFlavors(p)?pStreets(p).length>0:liveFlavors(p).length>0; }
-function isPre(p){ return (p.avail||'pre')==='pre'; }
+function isPre(p){
+  const a=String(p.avail||'').toLowerCase();
+  if(a==='pre') return true;
+  if(a==='now') return !inStock(p);
+  return !inStock(p);
+}
 function ckey(c,f,s){ return c+'|'+(f||'')+'|'+(s||''); }
 function isJuice(p){ return String(p.cat||'').toLowerCase().includes('жиж'); }
 function isPod(p){ return String(p.cat||'').toLowerCase().includes('под'); }
@@ -454,6 +461,16 @@ function siteStatus(st){
   return 'оформлен';
 }
 function hasInTransit(){ return SRV_ORDERS.some(o=>siteStatus(o.status)==='едет'); }
+function doneOrdersCount(){ return SRV_ORDERS.filter(o=>['доставлен','выполнен'].includes(siteStatus(o.status))).length; }
+function updateTourGate(){
+  const b=document.getElementById('tour-btn');
+  if(b) b.style.display=doneOrdersCount()>=2?'none':'block';
+}
+function maybeAutoTour(){
+  if(load('tour_done',false)) return;
+  if(doneOrdersCount()>=2) return;
+  setTimeout(function(){ if(!load('tour_done',false)&&doneOrdersCount()<2) startTour(); },800);
+}
 let STATUSES={};
 async function loadStatuses(){
   SRV_ORDERS=[];
@@ -474,7 +491,7 @@ async function loadStatuses(){
       }catch(e){}
     }
   }
-  renderOrders(); renderTopOrders();
+  renderOrders(); renderTopOrders(); updateTourGate(); setTimeout(maybeAutoTour,1000);
   if(document.getElementById('v-cart').classList.contains('on')) renderCart();
 }
 const __oldLoadStatuses=loadStatuses;
@@ -632,7 +649,7 @@ async function loadProducts(){
     (p.flavors||[]).forEach(f=>{ if(!f.stock){ f.stock={}; sts.forEach(st=>{f.stock[st]=f.qty||0;}); } });
     p.streets=sts.filter(Boolean); return p;
   });
-  ITEMS=raw.filter(inStock);
+  ITEMS=raw;
 
   const po=load('price_over',{});
   ITEMS.forEach(i=>{ if(po[i.code]) i.price=po[i.code]; });
@@ -787,10 +804,12 @@ function renderHit(){
     (hit.img?'<img src="'+hit.img+'" alt="">':'<div class="hit-no">🔥</div>')+'</div>';
 }
 function renderChips(){
-  const cats=['Все',...new Set(ITEMS.filter(i=>!curStreet||itemStreets(i).includes(curStreet)).map(i=>i.cat).filter(Boolean))];
+  const base=ITEMS.filter(i=>(!curStreet||streetHit(i,curStreet))&&(isPre(i)===(curAvail==='pre')));
+  const cats=['Все',...new Set(base.map(i=>i.cat).filter(Boolean))];
   document.getElementById('chips').innerHTML=cats.map(c=>
     '<div class="chip '+(c===curCat?'on':'')+'" onclick="setCat(\''+c.replace(/'/g,"\\'")+'\')">'+c+'</div>').join('');
 }
+
 function setCat(c){ curCat=c; haptic(); renderChips(); renderList(); }
 function streetHit(i,name){
   if(!curStreet) return true;
@@ -803,19 +822,14 @@ function renderFilterRow(){
   const el=document.getElementById('frow');
   if(!el) return;
   const opts=[
-    ['all','🎯 Все',()=>!curStreet&&!curAvail],
-    ['Чоппа','📍 Чоппа',()=>curStreet==='Чоппа'],
-    ['Российская','📍 Российская',()=>curStreet==='Российская'],
     ['now','🟢 Сейчас есть',()=>curAvail==='now'],
     ['pre','⏳ Доставка 4–5 дней',()=>curAvail==='pre']
   ];
   el.innerHTML=opts.map(o=>'<div class="sort '+(o[2]()?'on':'')+'" onclick="pickFilter(\''+o[0]+'\')">'+o[1]+'</div>').join('');
 }
 function pickFilter(f){
-  if(f==='all'){ curStreet=null; curAvail=''; }
-  else if(f==='Чоппа'||f==='Российская'){ curStreet=(curStreet===f)?null:f; }
-  else { curAvail=(curAvail===f)?'':f; }
-  haptic(); renderFilterRow(); renderList(); window.scrollTo({top:0,behavior:'smooth'});
+  curAvail=f;
+  haptic(); renderFilterRow(); renderChips(); renderList(); window.scrollTo({top:0,behavior:'smooth'});
 }
 let searchTimer=null;
 function onSearch(){
@@ -1038,6 +1052,7 @@ function shAdd(){
 function addToCart(code){
   const p=ITEMS.find(x=>x.code===code);
   if(!p) return;
+  if(isPre(p)){ askNotifyCode(code,null); return; }
   const st=itemStreets(p)[0]||pStreets(p)[0];
   if(!st){ toast('Товара нет в наличии'); return; }
   const key=ckey(code,null,st);
@@ -1045,9 +1060,10 @@ function addToCart(code){
   save('cart',cart);
   track('addcart',p.name);
   renderList(); renderBadge();
-  if(document.getElementById('v-cart').classList.contains('on')) renderCart();
+  if(document.getElementById('v-cart')&&document.getElementById('v-cart').classList.contains('on')) renderCart();
   toast('Добавлено в корзину ✓'); haptic('ok');
 }
+
 function changeQty(key,d){
   if(!cart[key]) return;
   cart[key].q+=d;
@@ -1390,13 +1406,21 @@ function pickSuggest(code){
   openSheet(code);
 }
 function askNotify(fl){
-  if(!shItem) return;
+  if(shItem) return askNotifyCode(shItem.code, fl);
+  askNotifyCode(null, fl);
+}
+function askNotifyCode(code, fl){
+  const i=code?ITEMS.find(x=>x.code===code):shItem;
+  if(!i) return;
+  const nm=i.name;
   if(tg&&tg.sendData){
-    tg.sendData(JSON.stringify({type:'notify',code:shItem.code,flavor:fl,name:shItem.name,user_id:userId()}));
+    tg.sendData(JSON.stringify({type:'notify',code:i.code,flavor:fl||'',name:nm,user_id:userId()}));
+    toast('Записал! Напишу, когда появится 🔔');
   } else {
     toast('Открой магазин через кнопку бота 🙂');
   }
 }
+
 function shareProduct(){
   if(!shItem) return;
   const url=window.location.href.split('#')[0];
@@ -1504,6 +1528,78 @@ function saveStocks(){
     };
   }
 })();
+</script>
+<div id="tour" style="display:none">
+  <div id="tour-card">
+    <div id="tour-t"></div>
+    <div id="tour-d"></div>
+    <div id="tour-dots"></div>
+    <div class="trow">
+      <button class="tskip" onclick="tourEnd()">Пропустить</button>
+      <button class="tnext" id="tour-next" onclick="tourNext()">Дальше →</button>
+    </div>
+  </div>
+</div>
+<style>
+#tour{position:fixed;inset:0;z-index:9999;background:rgba(4,1,12,.8);display:flex;align-items:flex-end;justify-content:center;transition:background .3s}
+#tour-card{position:relative;z-index:10001;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--acc);border-radius:18px;padding:18px 18px 14px;max-width:420px;width:calc(100% - 32px);margin:0 16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#tour-t{font-weight:700;font-size:17px;color:var(--text);margin-bottom:8px}
+#tour-d{font-size:14px;line-height:1.5;color:var(--muted)}
+#tour-dots{display:flex;gap:6px;margin:12px 0 10px}
+.tdot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25)}
+.tdot.on{background:var(--acc)}
+.trow{display:flex;gap:10px}
+.tskip{flex:1;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:10px;font-size:14px;cursor:pointer}
+.tnext{flex:2;background:linear-gradient(135deg,var(--acc),var(--acc2));border:none;color:var(--text);border-radius:12px;padding:10px;font-size:14px;font-weight:700;cursor:pointer}
+.tour-hl{position:relative;z-index:10000;outline:3px solid var(--acc);outline-offset:4px;border-radius:14px}
+</style>
+<script>
+let tourStep=0;
+function tourSteps(){return[
+ {t:'👋 Привет! Это Libirny Shop',d:'Проведу тебя по магазину за минуту: где брать товар, как оформить заказ и при чём тут рулетка. Жми «Дальше» и следуй за подсветкой — я буду показывать кнопки прямо на экране.'},
+ {go:'cat',sel:'#n-cat',t:'🏠 Это главное меню',d:'Внизу — четыре раздела: Каталог, Рулетка, Корзина и Инфо. Отсюда можно попасть куда угодно. Жми «Дальше» — покажу каталог изнутри.'},
+ {go:'cat',sel:'#frow',t:'🟢 Сейчас есть или ⏳ Доставка 4–5 дней',d:'Каталог разделён на два раздела. «🟢 Сейчас есть» — забираешь сегодня с точек Чоппа и Российская. «⏳ Доставка 4–5 дней» — едут под заказ, оплата при встрече. Переключай вкладки здесь.'},
+ {go:'cat',sel:'#chips',t:'🎯 Категории — быстрая навигация',d:'Внутри раздела жми на категории, чтобы отсеять нужное: жижи, подики, расходники и так далее. Каталог сразу перестроится.'},
+ {go:'cat',sel:'#q',t:'🔍 Поиск — если знаешь, что нужно',d:'Пиши название сюда — каталог сузится до совпадений. Нашли товар? Жми «Дальше».'},
+ {go:'cat',sel:'.add',t:'➕ Жми «+» на товаре',d:'Эта кнопка кладёт товар в корзину. Если у вкусов есть выбор — сначала откроется карточка: выбери вкус и точку, потом добавляй. Счётчик на карточке покажет, сколько уже в корзине.'},
+ {go:'cart',sel:'button[onclick*="submitOrder"]',t:'🛒 Оформление заказа',d:'В корзине проверь состав, доставку и итог — потом жми «Оформить заказ». Заявка уйдёт боту, и менеджер напишет тебе лично для оплаты и встречи.'},
+ {go:'rl',sel:'button[onclick="doSpin()"]',t:'🎰 Рулетка за заказы',d:'За каждую жижу в заказе — 2 прокрутки. Призы: скидки до 10%, бесплатная доставка, а очень редко — жижа бесплатно. Крути смело!'},
+ {go:'info',t:'💜 Всё, ты готов!',d:'Заказы — только через бота, корзина и избранное сохраняются сами. Если что-то непонятно — «💬 Поддержка» в боте. Хорошего шопинга!'}
+];}
+function tourCleanup(){
+  document.querySelectorAll('.tour-hl').forEach(function(e){e.classList.remove('tour-hl');});
+}
+function tourEnd(){
+  save('tour_done',true); tourStep=0;
+  var ov=document.getElementById('tour'); if(ov) ov.style.display='none';
+  tourCleanup();
+}
+function tourShow(n){
+  var st=tourSteps();
+  if(n>=st.length){ tourEnd(); return; }
+  tourStep=n;
+  var ov=document.getElementById('tour'), card=document.getElementById('tour-card');
+  if(!ov||!card) return;
+  ov.style.display='flex';
+  tourCleanup();
+  var s=st[n];
+  if(s.go){ try{ go(s.go); }catch(e){} }
+  document.getElementById('tour-t').textContent=s.t;
+  document.getElementById('tour-d').textContent=s.d;
+  document.getElementById('tour-dots').innerHTML=st.map(function(_,i){return '<span class="tdot '+(i===n?'on':'')+'"></span>';}).join('');
+  document.getElementById('tour-next').textContent=(n===st.length-1)?'Готово 🎉':'Дальше →';
+  var el=s.sel?document.querySelector(s.sel):null;
+  if(el){
+    ov.style.background='rgba(4,1,12,.45)';
+    el.classList.add('tour-hl');
+    try{ el.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){ el.scrollIntoView(); }
+  } else {
+    ov.style.background='rgba(4,1,12,.8)';
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+}
+function tourNext(){ tourShow(tourStep+1); }
+function startTour(){ tourShow(0); }
 </script>
 </body>
 </html>
