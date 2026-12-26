@@ -494,8 +494,10 @@ async function loadStatuses(){
   renderOrders(); renderTopOrders(); updateTourGate(); setTimeout(maybeAutoTour,1000);
   if(document.getElementById('v-cart').classList.contains('on')) renderCart();
 }
+window.__lastOrd=load("lastord",null);
 const __oldLoadStatuses=loadStatuses;
 loadStatuses=async function(){ await __oldLoadStatuses();
+  if(SRV_ORDERS&&SRV_ORDERS.length){ window.__lastOrd=SRV_ORDERS[SRV_ORDERS.length-1]; save("lastord",window.__lastOrd); }
   try{
     const snap=JSON.stringify(STATUSES);
     if(window.__stSnap&&window.__stSnap!==snap){
@@ -513,6 +515,7 @@ function renderOrders(){
 }
 function esc(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function stIcon(st){
+  if(st==='отменён') return '🚫';
   if(st==='в сборке') return '🧾';
   if(st==='едет') return '🚚';
   if(st==='доставлен') return '✅';
@@ -551,22 +554,37 @@ function renderOrdersInto(box){
 function renderTopOrders(){
   const box=document.getElementById('top-orders');
   if(!box) return;
-  const act=SRV_ORDERS.filter(o=>{const st=siteStatus(o.status);return st==='оформлен'||st==='в сборке'||st==='едет';}).slice(-3).reverse();
-  if(!act.length){ box.innerHTML=''; return; }
-  const o=act[0];
-  const oid=String(o.oid||o.id||'');
-  const st=siteStatus(o.status);
-  const items=(o.items||[]).map(x=>x.name).join(', ')||'Заказ';
-  const canCancel=st!=='едет';
-  const sub=st==='оформлен'?'Менеджер скоро свяжется':(st==='в сборке'?'Собираем твоё':'Заказ уже едет к тебе');
-  box.innerHTML='<div class="ord-neon"><div class="t1">📦 Мой заказ · #'+esc(oid)+'</div>'+
+  const all=(SRV_ORDERS&&SRV_ORDERS.length)?SRV_ORDERS:((window.__lastOrd?[window.__lastOrd]:[]));
+  if(!all.length){ box.innerHTML=''; return; }
+  const stOf=o=>siteStatus(o.status);
+  const act=all.filter(o=>['оформлен','в сборке','едет'].includes(stOf(o))).slice(-3).reverse();
+  const shown=act.length?act[0]:all[all.length-1];
+  const oid=String(shown.oid||shown.id||'');
+  const st=stOf(shown);
+  const items=(shown.items||[]).map(x=>x.name).join(', ')||'Заказ';
+  const sum=fmt((shown.total||0)+(shown.delivery||0))+' ₽';
+  const actHead='<div class="ord-neon"><div class="t1">📦 Мой заказ · #'+esc(oid)+'</div>'+
     '<div class="t2">'+stIcon(st)+' <span class="st">'+st+'</span></div>'+
-    '<div class="subline">'+esc(items)+' · '+fmt((o.total||0)+(o.delivery||0))+' ₽</div>'+
-    '<div style="font-size:11px;color:var(--muted);margin-top:4px">🕒 Оформлен: '+esc(o.ts||o.date||'—')+'</div>'+
-    '<div style="font-size:11px;color:var(--muted);margin-top:2px">'+sub+'</div>'+
-    '<button class="cbtn"'+(canCancel?'':' disabled')+' onclick="'+(canCancel?"cancelOrder('"+oid+"')":'')+'">✕ Отменить заказ</button>'+
-    (act.length>1?'<div style="font-size:10.5px;color:var(--muted);margin-top:8px">Ещё активных заказов: '+(act.length-1)+'</div>':'')+
-    '</div>';
+    '<div class="subline">'+esc(items)+' · '+sum+'</div>'+
+    '<div style="font-size:11px;color:var(--muted);margin-top:4px">🕒 Оформлен: '+esc(shown.ts||shown.date||'—')+'</div>';
+  if(act.length){
+    const sub=st==='оформлен'?'Менеджер скоро свяжется':(st==='в сборке'?'Собираем твоё':'Заказ уже едет к тебе');
+    const canCancel=st!=='едет';
+    box.innerHTML=actHead+
+      '<div style="font-size:11px;color:var(--muted);margin-top:2px">'+sub+'</div>'+
+      '<button class="cbtn"'+(canCancel?'':' disabled')+' onclick="'+(canCancel?"cancelOrder('"+oid+"')":'')+'">✕ Отменить заказ</button>'+
+      (act.length>1?'<div style="font-size:10.5px;color:var(--muted);margin-top:8px">Ещё активных заказов: '+(act.length-1)+'</div>':'')+
+      '</div>';
+  } else if(st==='отменён'){
+    box.innerHTML=actHead.replace('class="ord-neon"','class="ord-neon" style="border-color:#ff5b7a;box-shadow:0 0 22px rgba(255,91,122,.25)"')+
+      '<div style="font-size:11.5px;color:#ff8fa3;margin-top:2px">Заказ отменён — можно спокойно собрать новый 🛒</div>'+
+      '<button class="cbtn" onclick="repeatOrder(\''+oid+'\')">🔁 Собрать заново</button></div>';
+  } else {
+    box.innerHTML=actHead.replace('class="ord-neon"','class="ord-neon" style="border-color:#39d98a;box-shadow:0 0 22px rgba(57,217,138,.22)"')+
+      '<div class="t2"><span class="st" style="color:#6ee7b7">✅ получен</span></div>'+
+      '<div style="font-size:11.5px;color:#6ee7b7;margin-top:2px">Спасибо! Понравилось — жми «Повторить» 🎁</div>'+
+      '<button class="cbtn" onclick="repeatOrder(\''+oid+'\')">🔁 Повторить заказ</button></div>';
+  }
 }
 function cancelOrder(oid){
   if(!tg||!tg.sendData){ toast('Открой магазин через кнопку бота 🙂'); return; }
@@ -579,7 +597,8 @@ function cancelOrder(oid){
 }
 
 function repeatOrder(oid){
-  const o=SRV_ORDERS.find(x=>String(x.oid||x.id||'')===oid);
+  const byId=x=>String(x.oid||x.id||'')===String(oid);
+  const o=SRV_ORDERS.find(byId)||(window.__lastOrd&&byId(window.__lastOrd)?window.__lastOrd:null);
   if(!o){ toast('Заказ не найден'); return; }
   let added=0; const missed=[];
   (o.items||[]).forEach(x=>{
@@ -1348,7 +1367,7 @@ function go(p){
   var cb=document.getElementById('cartbar');
   if(cb) cb.style.display=(p==='cart'?'flex':'none');
   if(p==='cart') renderCart();
-  if(p==='info') loadStatuses();
+  if(p==='info'||p==='cat') loadStatuses();
   if(p==='admin'&&adminAuthed) renderAdmin();
 }
 let toastTimer;
